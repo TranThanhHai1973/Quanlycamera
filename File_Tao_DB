@@ -1,0 +1,434 @@
+USE [master]
+GO
+/****** Object:  Database [CameraMonitor]    Script Date: 12/11/2026 11:44:51 AM ******/
+CREATE DATABASE [CameraMonitor]
+ CONTAINMENT = NONE
+ ON  PRIMARY 
+( NAME = N'CameraMonitor', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL17.MSSQLSERVER\MSSQL\DATA\CameraMonitor.mdf' , SIZE = 8192KB , MAXSIZE = UNLIMITED, FILEGROWTH = 65536KB )
+ LOG ON 
+( NAME = N'CameraMonitor_log', FILENAME = N'C:\Program Files\Microsoft SQL Server\MSSQL17.MSSQLSERVER\MSSQL\DATA\CameraMonitor_log.ldf' , SIZE = 8192KB , MAXSIZE = 2048GB , FILEGROWTH = 65536KB )
+ WITH CATALOG_COLLATION = DATABASE_DEFAULT, LEDGER = OFF
+GO
+ALTER DATABASE [CameraMonitor] SET COMPATIBILITY_LEVEL = 170
+GO
+IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled'))
+begin
+EXEC [CameraMonitor].[dbo].[sp_fulltext_database] @action = 'enable'
+end
+GO
+ALTER DATABASE [CameraMonitor] SET ANSI_NULL_DEFAULT OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ANSI_NULLS OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ANSI_PADDING OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ANSI_WARNINGS OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ARITHABORT OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET AUTO_CLOSE OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET AUTO_SHRINK OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET AUTO_UPDATE_STATISTICS ON 
+GO
+ALTER DATABASE [CameraMonitor] SET CURSOR_CLOSE_ON_COMMIT OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET CURSOR_DEFAULT  GLOBAL 
+GO
+ALTER DATABASE [CameraMonitor] SET CONCAT_NULL_YIELDS_NULL OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET NUMERIC_ROUNDABORT OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET QUOTED_IDENTIFIER OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET RECURSIVE_TRIGGERS OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET  ENABLE_BROKER 
+GO
+ALTER DATABASE [CameraMonitor] SET AUTO_UPDATE_STATISTICS_ASYNC OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET DATE_CORRELATION_OPTIMIZATION OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET TRUSTWORTHY OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ALLOW_SNAPSHOT_ISOLATION OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET PARAMETERIZATION SIMPLE 
+GO
+ALTER DATABASE [CameraMonitor] SET READ_COMMITTED_SNAPSHOT ON 
+GO
+ALTER DATABASE [CameraMonitor] SET HONOR_BROKER_PRIORITY OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET RECOVERY FULL 
+GO
+ALTER DATABASE [CameraMonitor] SET  MULTI_USER 
+GO
+ALTER DATABASE [CameraMonitor] SET PAGE_VERIFY CHECKSUM  
+GO
+ALTER DATABASE [CameraMonitor] SET DB_CHAINING OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET FILESTREAM( NON_TRANSACTED_ACCESS = OFF ) 
+GO
+ALTER DATABASE [CameraMonitor] SET TARGET_RECOVERY_TIME = 60 SECONDS 
+GO
+ALTER DATABASE [CameraMonitor] SET DELAYED_DURABILITY = DISABLED 
+GO
+ALTER DATABASE [CameraMonitor] SET OPTIMIZED_LOCKING = OFF 
+GO
+ALTER DATABASE [CameraMonitor] SET ACCELERATED_DATABASE_RECOVERY = OFF  
+GO
+ALTER DATABASE [CameraMonitor] SET QUERY_STORE = ON
+GO
+ALTER DATABASE [CameraMonitor] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POLICY = (STALE_QUERY_THRESHOLD_DAYS = 30), DATA_FLUSH_INTERVAL_SECONDS = 900, INTERVAL_LENGTH_MINUTES = 60, MAX_STORAGE_SIZE_MB = 1000, QUERY_CAPTURE_MODE = AUTO, SIZE_BASED_CLEANUP_MODE = AUTO, MAX_PLANS_PER_QUERY = 200, WAIT_STATS_CAPTURE_MODE = ON)
+GO
+USE [CameraMonitor]
+GO
+/****** Object:  Table [dbo].[AlertRecipients]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AlertRecipients](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Email] [nvarchar](200) NOT NULL,
+	[Name] [nvarchar](100) NULL,
+	[IsActive] [bit] NOT NULL,
+ CONSTRAINT [PK_AlertRecipients] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[AlertSettings]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[AlertSettings](
+	[Id] [int] NOT NULL,
+	[MaxMailsPerIncident] [int] NOT NULL,
+	[ResendIntervalDays] [int] NOT NULL,
+	[UpdatedAt] [datetime2](7) NOT NULL,
+	[SendTimes] [nvarchar](200) NULL,
+	[NotifyImmediately] [bit] NOT NULL,
+ CONSTRAINT [PK_AlertSettings] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Cameras]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Cameras](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[NvrId] [int] NOT NULL,
+	[ChannelKey] [nvarchar](100) NULL,
+	[Name] [nvarchar](200) NOT NULL,
+	[IpAddress] [nvarchar](100) NULL,
+	[Port] [int] NULL,
+	[IsActive] [bit] NOT NULL,
+	[Status] [int] NOT NULL,
+	[FailCount] [int] NOT NULL,
+	[FirstFailAt] [datetime2](7) NULL,
+	[LastCheckedAt] [datetime2](7) NULL,
+	[LastStatusChangeAt] [datetime2](7) NULL,
+ CONSTRAINT [PK_Cameras] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Factories]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Factories](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Name] [nvarchar](150) NOT NULL,
+	[Address] [nvarchar](300) NULL,
+	[IsActive] [bit] NOT NULL,
+ CONSTRAINT [PK_Factories] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Incidents]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Incidents](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[CameraId] [int] NOT NULL,
+	[StartedAt] [datetime2](7) NOT NULL,
+	[ResolvedAt] [datetime2](7) NULL,
+	[LastNotifiedAt] [datetime2](7) NULL,
+	[NotifyCount] [int] NOT NULL,
+ CONSTRAINT [PK_Incidents] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[MailSettings]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[MailSettings](
+	[Id] [int] NOT NULL,
+	[Host] [nvarchar](200) NOT NULL,
+	[Port] [int] NOT NULL,
+	[EnableSsl] [bit] NOT NULL,
+	[Username] [nvarchar](200) NULL,
+	[PasswordProtected] [nvarchar](max) NULL,
+	[FromAddress] [nvarchar](200) NOT NULL,
+	[FromName] [nvarchar](100) NOT NULL,
+	[UpdatedAt] [datetime2](7) NOT NULL,
+ CONSTRAINT [PK_MailSettings] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[MailTemplates]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[MailTemplates](
+	[Id] [int] NOT NULL,
+	[Subject] [nvarchar](300) NULL,
+	[Heading] [nvarchar](200) NULL,
+	[Intro] [nvarchar](2000) NULL,
+	[Footer] [nvarchar](2000) NULL,
+	[ButtonText] [nvarchar](100) NULL,
+	[UpdatedAt] [datetime2](7) NOT NULL,
+ CONSTRAINT [PK_MailTemplates] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[MonitorSettings]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[MonitorSettings](
+	[Id] [int] NOT NULL,
+	[IntervalMinutes] [int] NOT NULL,
+	[ConfirmFailures] [int] NOT NULL,
+	[UpdatedAt] [datetime2](7) NOT NULL,
+ CONSTRAINT [PK_MonitorSettings] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[NotificationLogs]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[NotificationLogs](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[SentAt] [datetime2](7) NOT NULL,
+	[Kind] [nvarchar](50) NOT NULL,
+	[Subject] [nvarchar](300) NOT NULL,
+	[Recipients] [nvarchar](2000) NOT NULL,
+	[Success] [bit] NOT NULL,
+	[Error] [nvarchar](1000) NULL,
+ CONSTRAINT [PK_NotificationLogs] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Nvrs]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Nvrs](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[FactoryId] [int] NOT NULL,
+	[Name] [nvarchar](150) NOT NULL,
+	[Type] [int] NOT NULL,
+	[Host] [nvarchar](200) NOT NULL,
+	[Port] [int] NULL,
+	[UseHttps] [bit] NOT NULL,
+	[Username] [nvarchar](100) NULL,
+	[PasswordProtected] [nvarchar](1000) NULL,
+	[MonitoringEnabled] [bit] NOT NULL,
+	[Status] [int] NOT NULL,
+	[FailCount] [int] NOT NULL,
+	[LastCheckedAt] [datetime2](7) NULL,
+	[LastStatusChangeAt] [datetime2](7) NULL,
+	[LastError] [nvarchar](500) NULL,
+	[LastNotifiedAt] [datetime2](7) NULL,
+	[NotifyCount] [int] NOT NULL,
+ CONSTRAINT [PK_Nvrs] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[Users]    Script Date: 12/11/2026 11:44:51 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Users](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Username] [nvarchar](50) NOT NULL,
+	[FullName] [nvarchar](100) NOT NULL,
+	[PasswordHash] [nvarchar](300) NOT NULL,
+	[Role] [int] NOT NULL,
+	[IsActive] [bit] NOT NULL,
+	[MustChangePassword] [bit] NOT NULL,
+	[CreatedAt] [datetime2](7) NOT NULL,
+	[LastLoginAt] [datetime2](7) NULL,
+	[TempPasswordProtected] [nvarchar](500) NULL,
+ CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+SET IDENTITY_INSERT [dbo].[AlertRecipients] ON 
+
+INSERT [dbo].[AlertRecipients] ([Id], [Email], [Name], [IsActive]) VALUES (1, N'vvea05@vina.co.kr', N'Trần Thanh Hải', 1)
+INSERT [dbo].[AlertRecipients] ([Id], [Email], [Name], [IsActive]) VALUES (2, N'vvea02@vina.co.kr', N'Nguyễn Đình Mạnh', 1)
+SET IDENTITY_INSERT [dbo].[AlertRecipients] OFF
+GO
+INSERT [dbo].[AlertSettings] ([Id], [MaxMailsPerIncident], [ResendIntervalDays], [UpdatedAt], [SendTimes], [NotifyImmediately]) VALUES (1, 0, 1, CAST(N'2026-12-11T10:06:08.6460017' AS DateTime2), N'10:08', 1)
+GO
+SET IDENTITY_INSERT [dbo].[Cameras] ON 
+
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (1, 1, N'1', N'Camera 01', N'192.168.1.201', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (2, 1, N'2', N'Maintenance', N'192.168.1.202', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (3, 1, N'3', N'Camera 01', N'192.168.1.203', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (4, 1, N'4', N'Material warehouse F2', N'192.168.1.204', NULL, 1, 3, 44, CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2), CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (5, 1, N'5', N'Electrode line', N'192.168.1.205', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (6, 1, N'6', N'Material Electrode line', N'192.168.1.207', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (7, 1, N'8', N'Product warehouse F2', N'192.168.1.208', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (8, 1, N'9', N'Manual line F2', N'192.168.1.212', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+INSERT [dbo].[Cameras] ([Id], [NvrId], [ChannelKey], [Name], [IpAddress], [Port], [IsActive], [Status], [FailCount], [FirstFailAt], [LastCheckedAt], [LastStatusChangeAt]) VALUES (9, 1, N'10', N'Aging F2', N'192.168.1.211', NULL, 1, 1, 0, NULL, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2))
+SET IDENTITY_INSERT [dbo].[Cameras] OFF
+GO
+SET IDENTITY_INSERT [dbo].[Factories] ON 
+
+INSERT [dbo].[Factories] ([Id], [Name], [Address], [IsActive]) VALUES (1, N'Nhà Máy Bắc Ninh', N'Thành Phố Bắc Ninh', 1)
+INSERT [dbo].[Factories] ([Id], [Name], [Address], [IsActive]) VALUES (2, N'Nhà Máy Hưng Yên', N'Tỉnh Hưng Yên', 1)
+SET IDENTITY_INSERT [dbo].[Factories] OFF
+GO
+SET IDENTITY_INSERT [dbo].[Incidents] ON 
+
+INSERT [dbo].[Incidents] ([Id], [CameraId], [StartedAt], [ResolvedAt], [LastNotifiedAt], [NotifyCount]) VALUES (1, 4, CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2), NULL, CAST(N'2026-12-11T10:08:26.0849762' AS DateTime2), 1)
+SET IDENTITY_INSERT [dbo].[Incidents] OFF
+GO
+INSERT [dbo].[MailSettings] ([Id], [Host], [Port], [EnableSsl], [Username], [PasswordProtected], [FromAddress], [FromName], [UpdatedAt]) VALUES (1, N'smtp.gmail.com', 587, 1, N'tranhai11082001@gmail.com', N'CfDJ8HzquoUD7-5LllXGRHstzl9ICqSvRB65a4AqjLmt-Yk0Gvt5FIA8V6Sy3Jmr07Ok3r812ZNGCM0UmUtBVFYAvRmpSluUNJWlt6T5IuKis_CLEFF4tYpmPJQVVnQr22KfWRZdgBkyZAccmCsfraKzW6M', N'tranhai11082001@gmail.com', N'Quản Lý Camera', CAST(N'2026-12-11T09:59:13.3708866' AS DateTime2))
+GO
+INSERT [dbo].[MonitorSettings] ([Id], [IntervalMinutes], [ConfirmFailures], [UpdatedAt]) VALUES (1, 5, 2, CAST(N'2026-12-11T10:27:30.4625563' AS DateTime2))
+GO
+SET IDENTITY_INSERT [dbo].[NotificationLogs] ON 
+
+INSERT [dbo].[NotificationLogs] ([Id], [SentAt], [Kind], [Subject], [Recipients], [Success], [Error]) VALUES (2, CAST(N'2026-12-11T09:47:55.5326009' AS DateTime2), N'Thư kiểm tra', N'[Camera Monitor] Thư thử cấu hình email', N'vvea05@vina.co.kr', 0, N'Failure sending mail. (Unable to read data from the transport connection: The connection was closed.)')
+INSERT [dbo].[NotificationLogs] ([Id], [SentAt], [Kind], [Subject], [Recipients], [Success], [Error]) VALUES (3, CAST(N'2026-12-11T09:48:33.7440426' AS DateTime2), N'Thư kiểm tra', N'[Camera Monitor] Thư thử cấu hình email', N'vvea05@vina.co.kr', 0, N'Failure sending mail. (Unable to read data from the transport connection: The connection was closed.)')
+INSERT [dbo].[NotificationLogs] ([Id], [SentAt], [Kind], [Subject], [Recipients], [Success], [Error]) VALUES (4, CAST(N'2026-12-11T09:49:13.0006208' AS DateTime2), N'Thư kiểm tra', N'[Camera Monitor] Thư thử cấu hình email', N'vvea05@vina.co.kr', 0, N'Failure sending mail. (Unable to read data from the transport connection: The connection was closed.)')
+INSERT [dbo].[NotificationLogs] ([Id], [SentAt], [Kind], [Subject], [Recipients], [Success], [Error]) VALUES (5, CAST(N'2026-12-11T09:57:41.5667067' AS DateTime2), N'Thư kiểm tra', N'[Camera Monitor] Thư thử cấu hình email', N'vvea05@vina.co.kr', 1, NULL)
+INSERT [dbo].[NotificationLogs] ([Id], [SentAt], [Kind], [Subject], [Recipients], [Success], [Error]) VALUES (6, CAST(N'2026-12-11T10:08:26.0849762' AS DateTime2), N'Cảnh báo', N'[CANH BAO] 1 camera mất kết nối luc 10:08 11/12/2026', N'vvea05@vina.co.kr, vvea02@vina.co.kr', 1, NULL)
+SET IDENTITY_INSERT [dbo].[NotificationLogs] OFF
+GO
+SET IDENTITY_INSERT [dbo].[Nvrs] ON 
+
+INSERT [dbo].[Nvrs] ([Id], [FactoryId], [Name], [Type], [Host], [Port], [UseHttps], [Username], [PasswordProtected], [MonitoringEnabled], [Status], [FailCount], [LastCheckedAt], [LastStatusChangeAt], [LastError], [LastNotifiedAt], [NotifyCount]) VALUES (1, 1, N'Đầu ghi nhà máy bắc ninh', 1, N'192.168.1.249', 80, 0, N'admin', N'CfDJ8HzquoUD7-5LllXGRHstzl-JAC9uCWpmw9Vlfo9ybo00BVeVy1LnF6AWZypIIIEPOTsNPE-D-a4ej2hCPVnT127_4Fp05lwoTPthHUMNwgNdl9A3lgKrxOY8ZQKJCqJq2g', 1, 1, 0, CAST(N'2026-12-11T11:40:24.3243646' AS DateTime2), CAST(N'2026-12-10T17:54:43.5977613' AS DateTime2), NULL, NULL, 0)
+SET IDENTITY_INSERT [dbo].[Nvrs] OFF
+GO
+SET IDENTITY_INSERT [dbo].[Users] ON 
+
+INSERT [dbo].[Users] ([Id], [Username], [FullName], [PasswordHash], [Role], [IsActive], [MustChangePassword], [CreatedAt], [LastLoginAt], [TempPasswordProtected]) VALUES (1, N'admin', N'Quản trị viên', N'v1.210000.TCBEORoCNh9GyjlFxTsH7g==.jsNCshAcWasy2XQQ+hsd5h4okehzxaw0pcNuHpy14pA=', 1, 1, 0, CAST(N'2026-12-05T06:46:12.5373418' AS DateTime2), CAST(N'2026-12-11T11:35:22.8153847' AS DateTime2), NULL)
+INSERT [dbo].[Users] ([Id], [Username], [FullName], [PasswordHash], [Role], [IsActive], [MustChangePassword], [CreatedAt], [LastLoginAt], [TempPasswordProtected]) VALUES (2, N'user', N'Trần Thanh Hải', N'v1.210000.Si8wS+lbaFKNJW+G96x+Uw==./MKgVavhws67/ITtecWgPABuySrRnSOkotBchi06fTk=', 0, 1, 0, CAST(N'2026-12-05T06:50:56.6495708' AS DateTime2), CAST(N'2026-12-11T11:42:00.6716780' AS DateTime2), N'CfDJ8HzquoUD7-5LllXGRHstzl9fEsTmvqFr93KHtnGB8xTQiaI9mcxmEnmZoX312HtoS7ZEhLPYYlpvvIKfgqC1TUMLk_Nyaav3G3EEb2cermn0xtnnCUbCOawlrS97gcyzdw')
+SET IDENTITY_INSERT [dbo].[Users] OFF
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [IX_AlertRecipients_Email]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE UNIQUE NONCLUSTERED INDEX [IX_AlertRecipients_Email] ON [dbo].[AlertRecipients]
+(
+	[Email] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_Cameras_NvrId]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE NONCLUSTERED INDEX [IX_Cameras_NvrId] ON [dbo].[Cameras]
+(
+	[NvrId] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_Incidents_CameraId_ResolvedAt]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE NONCLUSTERED INDEX [IX_Incidents_CameraId_ResolvedAt] ON [dbo].[Incidents]
+(
+	[CameraId] ASC,
+	[ResolvedAt] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_Incidents_StartedAt]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE NONCLUSTERED INDEX [IX_Incidents_StartedAt] ON [dbo].[Incidents]
+(
+	[StartedAt] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_NotificationLogs_SentAt]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE NONCLUSTERED INDEX [IX_NotificationLogs_SentAt] ON [dbo].[NotificationLogs]
+(
+	[SentAt] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+/****** Object:  Index [IX_Nvrs_FactoryId]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE NONCLUSTERED INDEX [IX_Nvrs_FactoryId] ON [dbo].[Nvrs]
+(
+	[FactoryId] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+SET ANSI_PADDING ON
+GO
+/****** Object:  Index [IX_Users_Username]    Script Date: 12/11/2026 11:44:52 AM ******/
+CREATE UNIQUE NONCLUSTERED INDEX [IX_Users_Username] ON [dbo].[Users]
+(
+	[Username] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[AlertSettings] ADD  CONSTRAINT [DF_AlertSettings_NotifyImmediately]  DEFAULT ((1)) FOR [NotifyImmediately]
+GO
+ALTER TABLE [dbo].[Incidents] ADD  CONSTRAINT [DF_Incidents_NotifyCount]  DEFAULT ((0)) FOR [NotifyCount]
+GO
+ALTER TABLE [dbo].[Nvrs] ADD  CONSTRAINT [DF_Nvrs_NotifyCount]  DEFAULT ((0)) FOR [NotifyCount]
+GO
+ALTER TABLE [dbo].[Cameras]  WITH CHECK ADD  CONSTRAINT [FK_Cameras_Nvrs_NvrId] FOREIGN KEY([NvrId])
+REFERENCES [dbo].[Nvrs] ([Id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Cameras] CHECK CONSTRAINT [FK_Cameras_Nvrs_NvrId]
+GO
+ALTER TABLE [dbo].[Incidents]  WITH CHECK ADD  CONSTRAINT [FK_Incidents_Cameras_CameraId] FOREIGN KEY([CameraId])
+REFERENCES [dbo].[Cameras] ([Id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Incidents] CHECK CONSTRAINT [FK_Incidents_Cameras_CameraId]
+GO
+ALTER TABLE [dbo].[Nvrs]  WITH CHECK ADD  CONSTRAINT [FK_Nvrs_Factories_FactoryId] FOREIGN KEY([FactoryId])
+REFERENCES [dbo].[Factories] ([Id])
+GO
+ALTER TABLE [dbo].[Nvrs] CHECK CONSTRAINT [FK_Nvrs_Factories_FactoryId]
+GO
+USE [master]
+GO
+ALTER DATABASE [CameraMonitor] SET  READ_WRITE 
+GO
