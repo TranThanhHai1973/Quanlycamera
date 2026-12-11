@@ -84,6 +84,7 @@ public class AccountController(AppDbContext db, PasswordService hasher, LoginThr
 
         user.PasswordHash = hasher.Hash(vm.NewPassword);
         user.MustChangePassword = false;
+        user.TempPasswordProtected = null; // người dùng đã tự đặt: không ai xem lại được nữa
         await db.SaveChangesAsync();
         await SignInAsync(user, false); // làm mới thông tin phiên
 

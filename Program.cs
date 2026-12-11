@@ -112,6 +112,8 @@ CREATE TABLE dbo.MailTemplates (
     ButtonText nvarchar(100) NULL,
     UpdatedAt datetime2 NOT NULL
 );
+IF COL_LENGTH(N'dbo.Users', N'TempPasswordProtected') IS NULL
+    ALTER TABLE dbo.Users ADD TempPasswordProtected nvarchar(500) NULL;
 IF COL_LENGTH(N'dbo.AlertSettings', N'SendTimes') IS NULL
     ALTER TABLE dbo.AlertSettings ADD SendTimes nvarchar(200) NULL;
 IF COL_LENGTH(N'dbo.AlertSettings', N'NotifyImmediately') IS NULL

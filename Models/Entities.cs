@@ -25,6 +25,8 @@ public class AppUser
     public UserRole Role { get; set; } = UserRole.User;
     public bool IsActive { get; set; } = true;
     public bool MustChangePassword { get; set; }
+    /// <summary>Mật khẩu tạm do admin đặt (mã hoá, xem lại được) - xoá ngay khi người dùng tự đổi mật khẩu.</summary>
+    [MaxLength(500)] public string? TempPasswordProtected { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? LastLoginAt { get; set; }
 }

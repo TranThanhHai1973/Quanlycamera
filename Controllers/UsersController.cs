@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CameraMonitor.Controllers;
 
 [Authorize(Roles = "Admin"), Route("admin/users")]
-public class UsersController(AppDbContext db, PasswordService hasher) : Controller
+public class UsersController(AppDbContext db, PasswordService hasher, SecretProtector protector) : Controller
 {
     private int CurrentId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
@@ -39,7 +39,8 @@ public class UsersController(AppDbContext db, PasswordService hasher) : Controll
             Role = vm.Role,
             IsActive = vm.IsActive,
             PasswordHash = hasher.Hash(vm.Password!),
-            MustChangePassword = true
+            MustChangePassword = true,
+            TempPasswordProtected = protector.Protect(vm.Password!)
         });
         await db.SaveChangesAsync();
         TempData["Success"] = $"Đã tạo tài khoản {vm.Username}. Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.";
@@ -82,6 +83,7 @@ public class UsersController(AppDbContext db, PasswordService hasher) : Controll
         {
             u.PasswordHash = hasher.Hash(vm.Password!);
             u.MustChangePassword = true;
+            u.TempPasswordProtected = protector.Protect(vm.Password!);
         }
         await db.SaveChangesAsync();
         TempData["Success"] = passwordReset

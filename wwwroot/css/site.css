@@ -602,3 +602,10 @@ dialog.dialog::backdrop { background: rgba(15, 27, 51, .45); backdrop-filter: bl
 }
 .user-cell strong, .user-cell .mono { white-space: nowrap; }
 .pw-cell { min-width: 150px; }
+.pw-line { display: flex; align-items: center; gap: 6px; }
+.pw-eye { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--blue-600); cursor: pointer; transition: background .15s, transform .15s var(--ease-out); }
+.pw-eye:hover { background: var(--blue-50); transform: scale(1.08); }
+.pw-eye[aria-pressed="true"] { background: var(--blue-100); color: var(--blue-700); }
+.pw-eye--off { color: var(--gray-400); cursor: not-allowed; opacity: .6; }
+.pw-eye--off:hover { background: transparent; transform: none; }
+.pw-mask.is-revealed { letter-spacing: 0; background: var(--warning-bg); color: var(--warning-text); padding: 1px 8px; border-radius: 6px; user-select: all; }

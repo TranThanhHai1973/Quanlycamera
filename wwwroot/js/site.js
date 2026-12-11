@@ -202,3 +202,13 @@
   var f = function () { document.body.classList.toggle('is-scrolled', window.scrollY > 4); };
   window.addEventListener('scroll', f, { passive: true }); f();
 })();
+
+// Xem / ẩn mật khẩu tạm trong trang Tài khoản.
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-reveal]'); if (!b) return;
+  var mask = b.parentNode.querySelector('.pw-mask'); if (!mask || !mask.dataset.secret) return;
+  var show = b.getAttribute('aria-pressed') !== 'true';
+  mask.textContent = show ? mask.dataset.secret : mask.dataset.mask;
+  mask.classList.toggle('is-revealed', show);
+  b.setAttribute('aria-pressed', show ? 'true' : 'false');
+});

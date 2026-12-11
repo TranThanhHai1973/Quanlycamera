@@ -106,6 +106,7 @@ CREATE TABLE [Users] (
     [Role] int NOT NULL,
     [IsActive] bit NOT NULL,
     [MustChangePassword] bit NOT NULL,
+    [TempPasswordProtected] nvarchar(500) NULL,
     [CreatedAt] datetime2 NOT NULL,
     [LastLoginAt] datetime2 NULL,
     CONSTRAINT [PK_Users] PRIMARY KEY ([Id])
