@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CameraMonitor.Controllers;
 
-public class AccountController(AppDbContext db, PasswordService hasher, LoginThrottle throttle) : Controller
+public class AccountController(AppDbContext db, PasswordService hasher, LoginThrottle throttle, SecretProtector protector) : Controller
 {
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl)
@@ -84,7 +84,7 @@ public class AccountController(AppDbContext db, PasswordService hasher, LoginThr
 
         user.PasswordHash = hasher.Hash(vm.NewPassword);
         user.MustChangePassword = false;
-        user.TempPasswordProtected = null; // người dùng đã tự đặt: không ai xem lại được nữa
+        user.TempPasswordProtected = protector.Protect(vm.NewPassword); // bản mã hoá để quản trị viên xem lại
         await db.SaveChangesAsync();
         await SignInAsync(user, false); // làm mới thông tin phiên
 

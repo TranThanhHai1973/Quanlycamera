@@ -14,7 +14,7 @@
     </div>
 </div>
 
-<p class="pw-help small muted">@Html.Icon("shield", 16)<span>Bấm biểu tượng mắt để xem <b>mật khẩu tạm</b> do bạn vừa tạo/đặt lại cho đến khi người dùng đăng nhập và tự đổi. Sau đó mật khẩu do người dùng tự đặt được mã hoá một chiều nên <b>không ai xem lại được</b>; nếu họ quên, bấm <b>Đặt lại</b>.</span></p>
+<p class="pw-help small muted">@Html.Icon("shield", 16)<span>Bấm biểu tượng mắt để xem mật khẩu của từng tài khoản. Mật khẩu hiển thị là bản mã hoá lưu trong hệ thống, chỉ quản trị viên mới mở được trang này. Tài khoản tạo từ trước tính năng này chưa có bản lưu: bấm <b>Đặt lại</b> hoặc chờ người dùng đổi mật khẩu một lần.</span></p>
 
 <div class="card table-card">
     <table class="table table--stack">
@@ -51,20 +51,20 @@
                                 <span class="pw-mask mono" data-secret="@tempPw" data-mask="••••••••" aria-live="polite">••••••••</span>
                                 @if (tempPw is not null)
                                 {
-                                    <button type="button" class="pw-eye" data-reveal aria-label="Xem mật khẩu tạm" aria-pressed="false" title="Xem / ẩn mật khẩu tạm">@Html.Icon("eye", 18)</button>
+                                    <button type="button" class="pw-eye" data-reveal aria-label="Xem mật khẩu" aria-pressed="false" title="Xem / ẩn mật khẩu">@Html.Icon("eye", 18)</button>
                                 }
                                 else
                                 {
-                                    <span class="pw-eye pw-eye--off" title="Người dùng đã tự đặt mật khẩu nên không xem lại được" aria-label="Không xem được mật khẩu do người dùng tự đặt">@Html.Icon("eye", 18)</span>
+                                    <span class="pw-eye pw-eye--off" title="Chưa có bản lưu của tài khoản này. Bấm Đặt lại để đặt mật khẩu mới, sau đó xem được" aria-label="Chưa xem được mật khẩu của tài khoản này">@Html.Icon("eye", 18)</span>
                                 }
                             </div>
                             @if (u.MustChangePassword)
                             {
-                                <span class="pw-note pw-note--warn">Mật khẩu tạm do bạn đặt, chờ người dùng đổi</span>
+                                <span class="pw-note pw-note--warn">Mật khẩu tạm, chờ người dùng đổi</span>
                             }
                             else
                             {
-                                <span class="pw-note">Do người dùng tự đặt, không xem lại được</span>
+                                <span class="pw-note">Do người dùng tự đặt</span>
                             }
                             <a class="link pw-reset" asp-action="Edit" asp-route-id="@u.Id" title="Nhập mật khẩu mới cho tài khoản này">Đặt lại</a>
                         </div>
