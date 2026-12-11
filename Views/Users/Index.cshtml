@@ -13,12 +13,15 @@
     </div>
 </div>
 
+<p class="pw-help small muted">@Html.Icon("shield", 16)<span>Mật khẩu được lưu dạng <b>mã hoá một chiều</b> nên không ai, kể cả quản trị viên, xem lại được mật khẩu cũ. Nếu người dùng quên, bấm <b>Đặt lại</b> để tạo mật khẩu mới.</span></p>
+
 <div class="card table-card">
     <table class="table table--stack">
         <thead>
             <tr>
                 <th>Tài khoản</th>
                 <th>Vai trò</th>
+                <th>Mật khẩu</th>
                 <th>Trạng thái</th>
                 <th>Đăng nhập gần nhất</th>
                 <th class="col-actions">Thao tác</th>
@@ -29,13 +32,30 @@
             {
                 <tr>
                     <td data-label="Tài khoản">
-                        <div class="cell-main">
-                            <strong>@u.FullName</strong>
-                            <span class="muted mono">@u.Username@(u.Id == currentId ? " · (bạn)" : "")</span>
+                        <div class="user-cell">
+                            <span class="avatar avatar--sm" aria-hidden="true">@(string.IsNullOrWhiteSpace(u.FullName) ? "?" : u.FullName.Trim()[0].ToString().ToUpperInvariant())</span>
+                            <div class="cell-main">
+                                <strong>@u.FullName</strong>
+                                <span class="muted mono">@u.Username@(u.Id == currentId ? " · (bạn)" : "")</span>
+                            </div>
                         </div>
                     </td>
                     <td data-label="Vai trò">
                         <span class="badge @(u.Role == UserRole.Admin ? "badge--primary" : "badge--neutral")">@Fmt.RoleText(u.Role)</span>
+                    </td>
+                    <td data-label="Mật khẩu">
+                        <div class="pw-cell">
+                            <span class="pw-mask mono" aria-label="Mật khẩu được ẩn">••••••••</span>
+                            @if (u.MustChangePassword)
+                            {
+                                <span class="pw-note pw-note--warn">Mật khẩu tạm, chờ người dùng đổi</span>
+                            }
+                            else
+                            {
+                                <span class="pw-note">Do người dùng tự đặt</span>
+                            }
+                            <a class="link pw-reset" asp-action="Edit" asp-route-id="@u.Id" title="Nhập mật khẩu mới cho tài khoản này">Đặt lại</a>
+                        </div>
                     </td>
                     <td data-label="Trạng thái">
                         @if (u.IsActive)

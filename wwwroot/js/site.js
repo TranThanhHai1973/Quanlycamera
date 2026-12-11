@@ -196,3 +196,9 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   }
 })();
+
+// Thanh trên đổ bóng nhẹ khi cuộn trang.
+(function () {
+  var f = function () { document.body.classList.toggle('is-scrolled', window.scrollY > 4); };
+  window.addEventListener('scroll', f, { passive: true }); f();
+})();
