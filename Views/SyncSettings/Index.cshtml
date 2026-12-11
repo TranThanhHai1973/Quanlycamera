@@ -1,0 +1,90 @@
+@model SyncSettingsVm
+@{
+    ViewData["Title"] = "Chu kỳ đồng bộ";
+}
+<div class="page-head">
+    <div>
+        <h1>Chu kỳ đồng bộ đầu ghi</h1>
+        <p class="muted">Đặt cứ bao lâu hệ thống kết nối lại tất cả đầu ghi để cập nhật danh sách camera và trạng thái.</p>
+    </div>
+</div>
+
+@if (Model.Saved)
+{
+    <div class="flash flash--success" role="status">@Html.Icon("check")<span>Đang dùng chu kỳ lưu trên web@(Model.UpdatedAt is null ? "" : $" (cập nhật {Fmt.Time(Model.UpdatedAt.Value)})").</span></div>
+}
+else
+{
+    <div class="flash flash--warn" role="status">@Html.Icon("alert")<span>Chưa lưu chu kỳ nào, đang dùng mặc định theo <code>appsettings.json</code>. Bấm <b>Lưu</b> để cố định.</span></div>
+}
+
+<div class="split">
+<div class="split__main">
+<form asp-action="Save" method="post" class="card form-card" novalidate>
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+    <div class="field-row">
+        <div class="field">
+            <label class="label" for="IntervalMinutes">Đồng bộ / kiểm tra mỗi (phút)</label>
+            <input asp-for="IntervalMinutes" class="input mono" type="number" min="1" max="60" inputmode="numeric" />
+            <span asp-validation-for="IntervalMinutes" class="field-error"></span>
+            <div class="chips" role="group" aria-label="Chọn nhanh">
+                <button type="button" class="chip" data-set="IntervalMinutes" data-val="1">1 phút</button>
+                <button type="button" class="chip" data-set="IntervalMinutes" data-val="2">2 phút</button>
+                <button type="button" class="chip" data-set="IntervalMinutes" data-val="5">5 phút</button>
+                <button type="button" class="chip" data-set="IntervalMinutes" data-val="10">10 phút</button>
+                <button type="button" class="chip" data-set="IntervalMinutes" data-val="15">15 phút</button>
+            </div>
+        </div>
+        <div class="field">
+            <label class="label" for="ConfirmFailures">Số lần lỗi liên tiếp mới coi là mất</label>
+            <input asp-for="ConfirmFailures" class="input mono" type="number" min="1" max="10" inputmode="numeric" />
+            <span asp-validation-for="ConfirmFailures" class="field-error"></span>
+            <span class="hint">2 = tránh báo nhầm khi mạng chớp tắt một lần. 1 = báo ngay lần lỗi đầu tiên.</span>
+        </div>
+    </div>
+
+    <div class="subform" aria-live="polite">
+        <div class="subform__title">Kết quả với thiết lập này</div>
+        <div id="syncPreview" class="small">—</div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu chu kỳ</button>
+    </div>
+</form>
+</div>
+
+<aside class="split__side">
+<div class="card guide guide--side">
+    <div class="guide__title">Tình trạng hiện tại</div>
+    <div class="guide__body">
+        <p>Số đầu ghi đang giám sát: <b>@Model.NvrCount</b></p>
+        <p>Lần kiểm tra gần nhất: <b>@(Model.LastCheck is null ? "chưa có" : Fmt.Time(Model.LastCheck.Value))</b></p>
+        <hr style="border:0;border-top:1px solid var(--gray-100);margin:4px 0" />
+        <p class="hint">Mỗi vòng, hệ thống kết nối <b>song song</b> tất cả đầu ghi, cập nhật danh sách camera (tên, IP) và trạng thái từng camera. Nếu có vài trăm camera, 5 phút là hợp lý; đặt dưới 2 phút chỉ nên dùng khi mạng VPN ổn định.</p>
+        <p class="hint">Muốn kiểm tra ngay không chờ chu kỳ: nút <b>Kiểm tra ngay</b> ở trang Tổng quan.</p>
+    </div>
+</div>
+</aside>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  var iv = document.getElementById('IntervalMinutes'), cf = document.getElementById('ConfirmFailures'), out = document.getElementById('syncPreview');
+  function render() {
+    var i = parseInt(iv.value, 10), c = parseInt(cf.value, 10);
+    if (isNaN(i) || i < 1 || i > 60 || isNaN(c) || c < 1 || c > 10) { out.textContent = 'Nhập số hợp lệ để xem kết quả.'; return; }
+    var lo = (c - 1) * i, hi = c * i;
+    out.textContent = 'Cứ ' + i + ' phút kiểm tra một lần. Camera mất tín hiệu sẽ bị coi là mất kết nối sau ' + c + ' lần lỗi liên tiếp, tức khoảng ' +
+      (lo === hi ? hi : lo + '–' + hi) + ' phút kể từ lúc mất, rồi mới gửi cảnh báo.';
+  }
+  iv.addEventListener('input', render); cf.addEventListener('input', render);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-set]'); if (!b) return;
+    document.getElementById(b.dataset.set).value = b.dataset.val; render();
+  });
+  render();
+})();
+</script>
+}

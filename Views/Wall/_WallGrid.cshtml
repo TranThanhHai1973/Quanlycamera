@@ -1,0 +1,64 @@
+@model DashboardVm
+@{
+    int Order(CameraStatus s) => s switch { CameraStatus.Down => 0, CameraStatus.Suspect => 1, CameraStatus.Unknown => 2, _ => 3 };
+}
+
+<div class="wsum" aria-label="Tóm tắt">
+    <span class="wsum__item"><b>@Model.Total</b> camera</span>
+    <span class="wsum__item wsum__item--up"><i class="wdot wdot--up"></i><b>@Model.Up</b> hoạt động</span>
+    <span class="wsum__item wsum__item--down"><i class="wdot wdot--down"></i><b>@Model.Down</b> mất kết nối</span>
+    <span class="wsum__item"><i class="wdot wdot--unknown"></i><b>@(Model.Suspect + Model.Unknown)</b> đang kiểm tra / chưa rõ</span>
+    <span class="wsum__item wsum__item--right muted small">Kiểm tra lần cuối: @(Model.LastCheck is null ? "chưa có" : Model.LastCheck.Value.ToString("HH:mm:ss dd/MM"))</span>
+</div>
+
+@if (Model.Factories.Count == 0)
+{
+    <div class="empty">
+        <div class="empty__icon">@Html.Icon("factory", 32)</div>
+        <h2>Chưa có nhà máy nào</h2>
+        <p>Quản trị viên cần thêm nhà máy, đầu ghi và camera trước.</p>
+    </div>
+}
+
+<div class="wall" id="wallList">
+@foreach (var f in Model.Factories)
+{
+    var rows = f.Nvrs.SelectMany(n => n.Cameras.Select(c => (Cam: c, Nvr: n))).ToList();
+    var up = rows.Count(r => r.Cam.Status == CameraStatus.Up);
+    var down = rows.Count(r => r.Cam.Status == CameraStatus.Down);
+    var nvrDown = f.Nvrs.Count(n => n.MonitoringEnabled && n.Status == NvrStatus.Down);
+    var span = rows.Count <= 28 ? 1 : (rows.Count <= 70 ? 2 : 3);
+    var state = (down > 0 || nvrDown > 0) ? "bad" : (rows.Count > 0 && up == rows.Count ? "ok" : "mid");
+    <section class="wfac wfac--s@(span) wfac--@state" data-factory="@f.Id" aria-label="@f.Name">
+        <header class="wfac__head">
+            <h2 title="@f.Name@(string.IsNullOrWhiteSpace(f.Address) ? "" : " — " + f.Address)">@f.Name</h2>
+            <span class="wfac__count">
+                @if (nvrDown > 0) { <span class="badge badge--down" title="Đầu ghi không truy cập được"><span class="dot"></span>@nvrDown đầu ghi lỗi</span> }
+                @if (down > 0) { <span class="badge badge--down"><span class="dot"></span>@down mất</span> }
+                <span class="badge badge--@(state == "ok" ? "up" : "neutral")">@up/@rows.Count</span>
+            </span>
+        </header>
+        @if (rows.Count == 0)
+        {
+            <p class="muted small wfac__empty">Chưa có camera.</p>
+        }
+        else
+        {
+            <div class="wgrid">
+            @foreach (var r in rows.OrderBy(r => Order(r.Cam.Status)).ThenBy(r => r.Nvr.Name).ThenBy(r => r.Cam.Name))
+            {
+                var c = r.Cam;
+                var key = Fmt.StatusKey(c.Status);
+                var tip = $"{c.Name} · {(c.IpAddress ?? "—")}\n{f.Name} › {r.Nvr.Name}\n{Fmt.StatusText(c.Status)}" +
+                          (c.Status == CameraStatus.Down && c.LastStatusChangeAt is not null ? $" từ {Fmt.Time(c.LastStatusChangeAt)} ({Fmt.Since(c.LastStatusChangeAt)})" : "");
+                <div class="wcam wcam--@key" data-status="@key" data-name="@c.Name.ToLowerInvariant()" data-ip="@(c.IpAddress ?? "")" title="@tip">
+                    <span class="wcam__name">@c.Name</span>
+                    <span class="wcam__ip mono">@(c.IpAddress ?? "—")</span>
+                </div>
+            }
+            </div>
+        }
+    </section>
+}
+</div>
+<p class="no-match" id="wallNoMatch" hidden>Không có camera nào khớp bộ lọc.</p>

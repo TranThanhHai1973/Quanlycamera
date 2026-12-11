@@ -1,0 +1,142 @@
+@model AlertSettingsVm
+@{
+    ViewData["Title"] = "Quy tắc gửi thư";
+}
+<div class="page-head">
+    <div>
+        <h1>Quy tắc gửi thư cảnh báo</h1>
+        <p class="muted">Đặt số thư tối đa và số ngày giữa hai thư khi một camera mất tín hiệu. Áp dụng cho từng camera, tính riêng mỗi lần mất.</p>
+    </div>
+</div>
+
+@if (Model.Saved)
+{
+    <div class="flash flash--success" role="status">@Html.Icon("check")<span>Đang dùng quy tắc lưu trên web@(Model.UpdatedAt is null ? "" : $" (cập nhật {Fmt.Time(Model.UpdatedAt.Value)})").</span></div>
+}
+else
+{
+    <div class="flash flash--warn" role="status">@Html.Icon("alert")<span>Chưa lưu quy tắc nào, đang dùng mặc định theo <code>appsettings.json</code>. Bấm <b>Lưu</b> để cố định.</span></div>
+}
+
+<form asp-action="Save" method="post" class="card form-card" novalidate data-alert-form>
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="subform">
+        <label class="check">
+            <input asp-for="UseSlots" type="checkbox" />
+            <span><b>Gửi theo khung giờ cố định trong ngày</b></span>
+        </label>
+        <p class="hint">Ví dụ chọn 08:00 và 16:00: đúng giờ đó, camera nào <b>vẫn đang mất tín hiệu</b> thì hệ thống gửi thư cảnh báo. Camera đã có tín hiệu lại trước giờ đó thì không gửi.</p>
+
+        <div id="slotBox" class="slot-box">
+            <div id="slotList" class="slot-list">
+                @foreach (var t in Model.Times)
+                {
+                    <div class="slot-row">
+                        <input type="time" name="Times" value="@t" class="input mono" aria-label="Khung giờ gửi thư" required />
+                        <button type="button" class="btn btn-secondary slot-remove" aria-label="Xoá khung giờ">@Html.Icon("trash", 16)</button>
+                    </div>
+                }
+            </div>
+            <button type="button" id="slotAdd" class="btn btn-secondary">+ Thêm khung giờ</button>
+            <label class="check" style="margin-top:12px">
+                <input asp-for="NotifyImmediately" type="checkbox" />
+                <span>Gửi thêm một thư ngay lúc phát hiện camera mất (ngoài các khung giờ)</span>
+            </label>
+        </div>
+    </div>
+
+    <div id="legacyBox" class="field-row">
+        <div class="field">
+            <label class="label" for="MaxMails">Số thư tối đa cho mỗi lần mất</label>
+            <input asp-for="MaxMails" class="input mono" type="number" min="0" max="1000" inputmode="numeric" />
+            <span asp-validation-for="MaxMails" class="field-error"></span>
+            <span class="hint">Nhập <b>0</b> nếu muốn nhắc mãi đến khi camera có tín hiệu lại. Nhập <b>1</b> nếu chỉ báo một lần.</span>
+        </div>
+        <div class="field">
+            <label class="label" for="IntervalDays">Cách nhau mấy ngày</label>
+            <input asp-for="IntervalDays" class="input mono" type="number" min="1" max="365" inputmode="numeric" />
+            <span asp-validation-for="IntervalDays" class="field-error"></span>
+            <span class="hint">Tính theo ngày lịch của máy chủ. 1 = mỗi ngày một thư.</span>
+        </div>
+    </div>
+
+    <div class="subform" aria-live="polite">
+        <div class="subform__title">Kết quả với quy tắc này</div>
+        <div id="alertPreview" class="small">—</div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu quy tắc</button>
+    </div>
+</form>
+
+<h2 class="section-title">Cách hoạt động</h2>
+<div class="card" style="padding:20px">
+    <ul class="guide-list">
+        <li>Thư <b>đầu tiên</b> gửi ngay khi hệ thống xác nhận camera mất kết nối (sau 2 lần kiểm tra liên tiếp, khoảng 5–10 phút).</li>
+        <li>Các thư <b>tiếp theo</b> chỉ gửi khi camera vẫn còn mất, đã đủ số ngày giữa hai thư và chưa vượt số thư tối đa.</li>
+        <li>Camera có tín hiệu trở lại rồi mất lại sẽ tính là <b>lần mất mới</b>: đếm lại từ đầu và gửi thư ngay.</li>
+        <li>Nhiều camera mất cùng lúc được gộp trong <b>một thư</b> cho mỗi vòng kiểm tra.</li>
+        <li>Đầu ghi mất kết nối (VPN đứt…) cũng theo cùng quy tắc, mỗi đầu ghi một thư thay vì từng camera.</li>
+        <li><b>Khung giờ:</b> chỉ gửi nếu camera đã mất từ <b>trước</b> giờ đó và vẫn mất lúc kiểm tra. Hệ thống kiểm tra mỗi 5 phút nên thư tới trong vòng vài phút sau giờ đã chọn. Máy chủ tắt quá 90 phút sau giờ đó thì bỏ qua khung giờ này, không gửi trễ.</li>
+        <li>Khi dùng khung giờ, hai ô “Số thư tối đa” và “Cách nhau mấy ngày” không còn tác dụng: mỗi khung giờ một thư cho mỗi camera còn mất.</li>
+        <li>Gửi thư lỗi (SMTP) thì không tính vào số thư và sẽ thử lại ở vòng sau.</li>
+    </ul>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  var max = document.getElementById('MaxMails'), gap = document.getElementById('IntervalDays'), out = document.getElementById('alertPreview');
+  var use = document.getElementById('UseSlots'), imm = document.getElementById('NotifyImmediately');
+  var list = document.getElementById('slotList'), box = document.getElementById('slotBox'), legacy = document.getElementById('legacyBox');
+  function times() {
+    var v = [].map.call(list.querySelectorAll('input[type=time]'), function (i) { return i.value; }).filter(Boolean);
+    return v.filter(function (x, i) { return v.indexOf(x) === i; }).sort();
+  }
+  function addRow(val) {
+    var d = document.createElement('div'); d.className = 'slot-row';
+    d.innerHTML = '<input type="time" name="Times" class="input mono" aria-label="Khung giờ gửi thư" required />' +
+      '<button type="button" class="btn btn-secondary slot-remove" aria-label="Xoá khung giờ">&#x2715;</button>';
+    d.querySelector('input').value = val || '';
+    list.appendChild(d);
+    d.querySelector('input').addEventListener('input', render);
+    return d;
+  }
+  document.getElementById('slotAdd').addEventListener('click', function () {
+    var ts = times(), def = ts.length ? '' : '08:00';
+    addRow(def).querySelector('input').focus(); render();
+  });
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('.slot-remove'); if (b) { b.parentNode.remove(); render(); }
+  });
+  [].forEach.call(list.querySelectorAll('input[type=time]'), function (i) { i.addEventListener('input', render); });
+  function render() {
+    var on = use.checked;
+    box.style.display = on ? '' : 'none';
+    legacy.style.opacity = on ? '.45' : ''; legacy.style.pointerEvents = on ? 'none' : '';
+    if (on) {
+      if (!list.children.length) addRow('08:00');
+      var ts = times();
+      if (!ts.length) { out.textContent = 'Thêm ít nhất một khung giờ.'; return; }
+      out.textContent = 'Mỗi ngày vào lúc ' + ts.join(', ') + ': camera nào vẫn đang mất tín hiệu sẽ được gửi thư cảnh báo.' +
+        (imm.checked ? ' Ngoài ra gửi thêm 1 thư ngay lúc phát hiện mất.' : ' Không gửi thư ngoài các khung giờ này.');
+      return;
+    }
+    renderLegacy();
+  }
+  function renderLegacy() {
+    var m = parseInt(max.value, 10), d = parseInt(gap.value, 10);
+    if (isNaN(m) || m < 0 || isNaN(d) || d < 1) { out.textContent = 'Nhập số hợp lệ để xem kết quả.'; return; }
+    var t;
+    if (m === 1) t = 'Mỗi lần camera mất kết nối chỉ gửi 1 thư (ngay lúc phát hiện), không nhắc lại.';
+    else if (m === 0) t = 'Gửi 1 thư ngay lúc phát hiện, sau đó nhắc ' + (d === 1 ? 'mỗi ngày' : 'cứ ' + d + ' ngày') + ' một thư cho đến khi camera có tín hiệu lại.';
+    else t = 'Gửi 1 thư ngay lúc phát hiện, sau đó nhắc ' + (d === 1 ? 'mỗi ngày' : 'cứ ' + d + ' ngày') + ' một thư. Tối đa ' + m + ' thư cho mỗi lần mất, rồi dừng.';
+    out.textContent = t;
+  }
+  max.addEventListener('input', render); gap.addEventListener('input', render);
+  use.addEventListener('change', render); imm.addEventListener('change', render); render();
+})();
+</script>
+}

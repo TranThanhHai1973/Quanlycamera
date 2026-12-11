@@ -1,0 +1,45 @@
+@model CameraFormVm
+@{
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Sửa camera" : "Thêm camera";
+}
+<div class="page-head">
+    <div>
+        <p class="crumbs"><a class="link" asp-controller="Nvrs" asp-action="Details" asp-route-id="@Model.NvrId">@Model.NvrName</a></p>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<form method="post" class="card form-card" novalidate autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="field">
+        <label class="label" for="Name">Tên camera</label>
+        <input asp-for="Name" class="input" placeholder="Giống tên cài trên camera" autofocus />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label class="label" for="IpAddress">Địa chỉ IP</label>
+            <input asp-for="IpAddress" class="input mono" placeholder="192.168.1.20" />
+            <span asp-validation-for="IpAddress" class="field-error"></span>
+        </div>
+        <div class="field field--narrow">
+            <label class="label" for="Port">Cổng kiểm tra</label>
+            <input asp-for="Port" class="input mono" type="number" min="1" max="65535" />
+            <span asp-validation-for="Port" class="field-error"></span>
+        </div>
+    </div>
+    <p class="hint">Hệ thống kết nối TCP tới cổng này để biết camera còn sống. Cổng RTSP mặc định là 554.</p>
+
+    <label class="check">
+        <input asp-for="IsActive" type="checkbox" />
+        <span>Giám sát camera này</span>
+    </label>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Lưu thay đổi" : "Thêm camera")</button>
+        <a class="btn btn-secondary" asp-controller="Nvrs" asp-action="Details" asp-route-id="@Model.NvrId">Huỷ</a>
+    </div>
+</form>

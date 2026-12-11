@@ -1,0 +1,101 @@
+@model MailTemplateVm
+@{
+    ViewData["Title"] = "Nội dung thư";
+}
+<div class="page-head">
+    <div>
+        <h1>Nội dung thư cảnh báo</h1>
+        <p class="muted">Soạn tiêu đề và lời nhắn trong thư gửi khi camera mất kết nối. Bảng danh sách camera (nhà máy, tên, IP, thời điểm mất) luôn do hệ thống tự thêm vào.</p>
+    </div>
+</div>
+
+@if (Model.Saved)
+{
+    <div class="flash flash--success" role="status">@Html.Icon("check")<span>Đang dùng nội dung bạn soạn@(Model.UpdatedAt is null ? "" : $" (cập nhật {Fmt.Time(Model.UpdatedAt.Value)})").</span></div>
+}
+else
+{
+    <div class="flash flash--warn" role="status">@Html.Icon("alert")<span>Đang dùng nội dung mặc định. Sửa rồi bấm <b>Lưu nội dung</b> để áp dụng.</span></div>
+}
+
+<div class="split">
+<div class="split__main">
+<form asp-action="Save" method="post" class="card form-card" novalidate>
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="field">
+        <label class="label" for="Subject">Tiêu đề thư (dòng chủ đề)</label>
+        <input asp-for="Subject" class="input" />
+        <span asp-validation-for="Subject" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label class="label" for="Heading">Tiêu đề lớn trong thư</label>
+        <input asp-for="Heading" class="input" />
+        <span asp-validation-for="Heading" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label class="label" for="Intro">Lời mở đầu</label>
+        <textarea asp-for="Intro" class="input" rows="3" placeholder="Ví dụ: Kính gửi bộ phận kỹ thuật, hệ thống phát hiện camera mất tín hiệu lúc {thoiGian}."></textarea>
+        <span asp-validation-for="Intro" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label class="label" for="Footer">Lời nhắn cuối thư (không bắt buộc)</label>
+        <textarea asp-for="Footer" class="input" rows="3" placeholder="Ví dụ: Vui lòng kiểm tra nguồn điện, dây mạng và báo lại cho tổ bảo trì."></textarea>
+        <span asp-validation-for="Footer" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label class="label" for="ButtonText">Chữ trên nút mở trang giám sát</label>
+        <input asp-for="ButtonText" class="input" />
+        <span asp-validation-for="ButtonText" class="field-error"></span>
+        <span class="hint">Nút chỉ hiện khi đã khai báo địa chỉ trang (<code>Monitoring:PublicUrl</code> trong appsettings.json).</span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu nội dung</button>
+        @if (Model.Saved)
+        {
+            <button type="submit" form="resetForm" class="btn btn-danger-ghost">Khôi phục mặc định</button>
+        }
+    </div>
+</form>
+@if (Model.Saved)
+{
+    <form id="resetForm" asp-action="Reset" method="post" data-confirm="Khôi phục nội dung thư về mặc định?"></form>
+}
+
+<h2 class="section-title">Gửi thư mẫu</h2>
+<p class="muted">Gửi thư theo nội dung <b>đã lưu</b>, với dữ liệu camera giả, để xem thư thật trông thế nào.</p>
+<form asp-action="SendSample" method="post" class="card inline-form" novalidate>
+    <div class="field">
+        <label class="label" for="to">Gửi tới</label>
+        <input id="to" name="to" type="email" class="input" placeholder="ten@congty.vn" required />
+    </div>
+    <div class="inline-form__btn">
+        <button type="submit" class="btn btn-secondary">@Html.Icon("send", 18)Gửi thư mẫu</button>
+    </div>
+</form>
+</div>
+
+<aside class="split__side">
+<div class="card guide guide--side">
+    <div class="guide__title">Biến dùng trong chữ</div>
+    <div class="guide__body">
+        <p>Gõ các mục sau vào tiêu đề hoặc lời nhắn, hệ thống tự thay bằng giá trị thật:</p>
+        <ul class="guide-list">
+            <li><code>{tomTat}</code> — ví dụ “2 camera mất kết nối”</li>
+            <li><code>{soCamera}</code> — số camera trong thư</li>
+            <li><code>{soDauGhi}</code> — số đầu ghi mất kết nối</li>
+            <li><code>{thoiGian}</code> — giờ gửi, dạng 14:05 11/12/2026</li>
+        </ul>
+    </div>
+</div>
+<div class="card guide guide--side" style="margin-top:16px">
+    <div class="guide__title">Xem trước (dữ liệu giả)</div>
+    <div class="guide__body">
+        <p class="small"><b>Chủ đề:</b> @Model.PreviewSubject</p>
+        <div class="mail-preview">@Html.Raw(Model.PreviewHtml)</div>
+        <p class="hint">Xem trước theo nội dung đang hiển thị trong form khi bạn bấm Lưu; hoặc khi trang vừa mở là nội dung đã lưu.</p>
+    </div>
+</div>
+</aside>
+</div>

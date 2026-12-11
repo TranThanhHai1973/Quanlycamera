@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Không có quyền";
+}
+<div class="empty">
+    <div class="empty__icon empty__icon--warn">@Html.Icon("shield", 32)</div>
+    <h2>Bạn không có quyền truy cập trang này</h2>
+    <p>Chức năng này chỉ dành cho quản trị viên. Nếu cần, hãy liên hệ quản trị viên hệ thống.</p>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Về trang tổng quan</a>
+</div>

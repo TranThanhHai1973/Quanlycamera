@@ -1,0 +1,70 @@
+@model List<Factory>
+@{
+    ViewData["Title"] = "Nhà máy";
+}
+<div class="page-head">
+    <div>
+        <h1>Quản lý nhà máy</h1>
+        <p class="muted">Khai báo tên và địa chỉ nhà máy. Khi thêm đầu ghi, bạn sẽ chọn nhà máy từ danh sách này.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Create">@Html.Icon("plus", 18)Thêm nhà máy</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <div class="empty__icon">@Html.Icon("factory", 32)</div>
+        <h2>Chưa có nhà máy nào</h2>
+        <p>Thêm nhà máy đầu tiên để bắt đầu khai báo đầu ghi và camera.</p>
+        <a class="btn btn-primary" asp-action="Create">@Html.Icon("plus", 18)Thêm nhà máy</a>
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table table--stack">
+            <thead>
+                <tr>
+                    <th>Nhà máy</th>
+                    <th>Địa chỉ</th>
+                    <th>Đầu ghi</th>
+                    <th>Camera</th>
+                    <th>Trạng thái</th>
+                    <th class="col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model)
+                {
+                    <tr>
+                        <td data-label="Nhà máy"><strong>@f.Name</strong></td>
+                        <td data-label="Địa chỉ">@(string.IsNullOrWhiteSpace(f.Address) ? "—" : f.Address)</td>
+                        <td data-label="Đầu ghi">@f.Nvrs.Count</td>
+                        <td data-label="Camera">@f.Nvrs.Sum(n => n.Cameras.Count(c => c.IsActive))</td>
+                        <td data-label="Trạng thái">
+                            @if (f.IsActive)
+                            {
+                                <span class="badge badge--up"><span class="dot"></span>Đang giám sát</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--neutral"><span class="dot"></span>Tạm ẩn</span>
+                            }
+                        </td>
+                        <td data-label="Thao tác" class="col-actions">
+                            <div class="row-actions">
+                                <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@f.Id">@Html.Icon("pencil", 16)Sửa</a>
+                                <form asp-action="Delete" asp-route-id="@f.Id" method="post"
+                                      data-confirm="Xoá nhà máy “@f.Name”?">
+                                    <button type="submit" class="btn btn-danger-ghost btn-sm">@Html.Icon("trash", 16)Xoá</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

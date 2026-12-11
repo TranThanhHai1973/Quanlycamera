@@ -1,0 +1,34 @@
+@model string
+@{
+    ViewData["Title"] = "Nhập camera hàng loạt";
+    var nvrId = (int)ViewBag.NvrId;
+    var errors = ViewBag.Errors as List<string>;
+}
+<div class="page-head">
+    <div>
+        <p class="crumbs"><a class="link" asp-controller="Nvrs" asp-action="Details" asp-route-id="@nvrId">@ViewBag.NvrName</a></p>
+        <h1>@ViewData["Title"]</h1>
+        <p class="muted">Mỗi dòng một camera: <code>Tên camera ; Địa chỉ IP ; Cổng (tuỳ chọn, mặc định 554)</code>. Có thể dán trực tiếp 2–3 cột từ Excel.</p>
+    </div>
+</div>
+
+<form method="post" class="card form-card form-card--wide" novalidate>
+    @if (errors is not null)
+    {
+        <div class="form-error" role="alert">
+            <strong>@ViewBag.Summary</strong>
+            <ul>@foreach (var e in errors) { <li>@e</li> }</ul>
+        </div>
+    }
+
+    <div class="field">
+        <label class="label" for="lines">Danh sách camera</label>
+        <textarea id="lines" name="lines" class="textarea mono" rows="12" placeholder="Camera cổng chính ; 192.168.1.21&#10;Camera kho ; 192.168.1.22 ; 554">@Model</textarea>
+        <span class="hint">Camera trùng cả IP và cổng với camera đã có trong đầu ghi này sẽ được bỏ qua.</span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Thêm các camera</button>
+        <a class="btn btn-secondary" asp-controller="Nvrs" asp-action="Details" asp-route-id="@nvrId">Huỷ</a>
+    </div>
+</form>

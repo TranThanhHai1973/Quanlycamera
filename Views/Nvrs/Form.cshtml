@@ -1,0 +1,88 @@
+@model NvrFormVm
+@{
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Sửa đầu ghi" : "Thêm đầu ghi";
+}
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="muted">Chọn nhà máy để hệ thống biết camera thuộc nơi nào khi hiển thị trạng thái.</p>
+    </div>
+</div>
+
+<form method="post" class="card form-card" novalidate autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="field">
+        <label class="label" for="FactoryId">Nhà máy</label>
+        <select asp-for="FactoryId" asp-items="Model.Factories" class="select">
+            <option value="">— Chọn nhà máy —</option>
+        </select>
+        <span asp-validation-for="FactoryId" class="field-error"></span>
+        <span class="hint">Chưa có nhà máy? <a class="link" asp-controller="Factories" asp-action="Create">Thêm nhà máy mới</a>.</span>
+    </div>
+
+    <div class="field">
+        <label class="label" for="Name">Tên đầu ghi</label>
+        <input asp-for="Name" class="input" placeholder="Ví dụ: NVR xưởng 1" />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label class="label" for="Type">Cách lấy trạng thái camera</label>
+        <select asp-for="Type" class="select" data-type-switch>
+            <option value="TcpProbe">Kiểm tra TCP — dùng được với mọi hãng (camera nhập tay)</option>
+            <option value="HikvisionIsapi">Hikvision (ISAPI) — tự lấy danh sách và trạng thái từ đầu ghi</option>
+        </select>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label class="label" for="Host">Địa chỉ IP / tên máy</label>
+            <input asp-for="Host" class="input mono" placeholder="192.168.1.100" />
+            <span asp-validation-for="Host" class="field-error"></span>
+        </div>
+        <div class="field field--narrow">
+            <label class="label" for="Port">Cổng</label>
+            <input asp-for="Port" class="input mono" type="number" min="1" max="65535" placeholder="80" />
+            <span asp-validation-for="Port" class="field-error"></span>
+        </div>
+    </div>
+
+    <label class="check">
+        <input asp-for="UseHttps" type="checkbox" />
+        <span>Kết nối bằng HTTPS</span>
+    </label>
+
+    <div data-if-type="HikvisionIsapi" class="subform">
+        <div class="subform__title">Tài khoản đăng nhập đầu ghi (nên dùng tài khoản chỉ xem)</div>
+        <div class="field-row">
+            <div class="field">
+                <label class="label" for="Username">Tài khoản</label>
+                <input asp-for="Username" class="input" autocomplete="off" />
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label class="label" for="Password">Mật khẩu</label>
+                <div class="input-group">
+                    <input asp-for="Password" class="input" autocomplete="new-password" value="@Model.Password"
+                           placeholder="@(Model.HasPassword ? "•••••••• (đã lưu, không cần nhập lại)" : "")" />
+                    <button type="button" class="input-group__btn" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">@Html.Icon("eye", 18)</button>
+                </div>
+                <span asp-validation-for="Password" class="field-error"></span>
+                @if (Model.HasPassword) { <span class="hint">Mật khẩu đã được lưu (mã hoá, không hiển thị lại). Chỉ nhập khi muốn đổi mật khẩu mới; để trống thì giữ nguyên.</span> }
+                else { <span class="hint">Chỉ cần nhập một lần, hệ thống sẽ nhớ.</span> }
+            </div>
+        </div>
+    </div>
+
+    <label class="check">
+        <input asp-for="MonitoringEnabled" type="checkbox" />
+        <span>Bật giám sát đầu ghi này (tắt khi bảo trì để không gửi cảnh báo)</span>
+    </label>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Lưu thay đổi" : "Thêm đầu ghi")</button>
+        <a class="btn btn-secondary" asp-action="Index">Huỷ</a>
+    </div>
+</form>

@@ -1,0 +1,81 @@
+@model List<Nvr>
+@{
+    ViewData["Title"] = "Đầu ghi & camera";
+}
+<div class="page-head">
+    <div>
+        <h1>Đầu ghi &amp; camera</h1>
+        <p class="muted">Nhập tài khoản đầu ghi của từng nhà máy. Mật khẩu được mã hoá khi lưu.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Create">@Html.Icon("plus", 18)Thêm đầu ghi</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <div class="empty__icon">@Html.Icon("server", 32)</div>
+        <h2>Chưa có đầu ghi nào</h2>
+        <p>Thêm nhà máy trước (nếu chưa có), sau đó thêm đầu ghi và chọn nhà máy tương ứng.</p>
+        <a class="btn btn-primary" asp-action="Create">@Html.Icon("plus", 18)Thêm đầu ghi</a>
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table table--stack">
+            <thead>
+                <tr>
+                    <th>Nhà máy</th>
+                    <th>Đầu ghi</th>
+                    <th>Loại</th>
+                    <th>Địa chỉ</th>
+                    <th>Camera</th>
+                    <th>Trạng thái</th>
+                    <th class="col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var n in Model)
+                {
+                    <tr>
+                        <td data-label="Nhà máy">@n.Factory.Name</td>
+                        <td data-label="Đầu ghi"><a class="link" asp-action="Details" asp-route-id="@n.Id"><strong>@n.Name</strong></a></td>
+                        <td data-label="Loại">@Fmt.NvrTypeText(n.Type)</td>
+                        <td data-label="Địa chỉ" class="mono">@n.Host@(n.Port is null ? "" : ":" + n.Port)</td>
+                        <td data-label="Camera">@n.Cameras.Count(c => c.IsActive)</td>
+                        <td data-label="Trạng thái">
+                            @if (!n.MonitoringEnabled)
+                            {
+                                <span class="badge badge--neutral">Tạm dừng</span>
+                            }
+                            else if (n.Status == NvrStatus.Up)
+                            {
+                                <span class="badge badge--up"><span class="dot"></span>Kết nối được</span>
+                            }
+                            else if (n.Status == NvrStatus.Down)
+                            {
+                                <span class="badge badge--down"><span class="dot"></span>Không truy cập được</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--neutral"><span class="dot"></span>Chưa kiểm tra</span>
+                            }
+                        </td>
+                        <td data-label="Thao tác" class="col-actions">
+                            <div class="row-actions">
+                                <a class="btn btn-secondary btn-sm" asp-action="Details" asp-route-id="@n.Id">Camera</a>
+                                <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@n.Id">@Html.Icon("pencil", 16)Sửa</a>
+                                <form asp-action="Delete" asp-route-id="@n.Id" method="post"
+                                      data-confirm="Xoá đầu ghi “@n.Name” cùng toàn bộ camera và lịch sử lỗi của nó?">
+                                    <button type="submit" class="btn btn-danger-ghost btn-sm">@Html.Icon("trash", 16)Xoá</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

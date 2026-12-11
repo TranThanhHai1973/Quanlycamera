@@ -1,0 +1,119 @@
+@model List<AlertRecipient>
+@{
+    ViewData["Title"] = "Email nhận cảnh báo";
+    var logs = (List<NotificationLog>)ViewBag.Logs;
+    var smtpReady = (bool)ViewBag.SmtpReady;
+}
+<div class="page-head">
+    <div>
+        <h1>Email nhận cảnh báo</h1>
+        <p class="muted">Khi camera mất kết nối, hệ thống gửi một thư tổng hợp tới tất cả địa chỉ đang bật dưới đây.</p>
+    </div>
+    <div class="page-actions">
+        <form asp-action="TestMail" method="post">
+            <button type="submit" class="btn btn-secondary">@Html.Icon("send", 18)Gửi thư kiểm tra</button>
+        </form>
+    </div>
+</div>
+
+@if (!smtpReady)
+{
+    <div class="flash flash--warn" role="alert">@Html.Icon("alert")<span>Chưa cấu hình máy chủ email (SMTP), hệ thống chưa gửi được thư. <a class="link" asp-controller="MailSettings" asp-action="Index">Cấu hình máy chủ email</a>.</span></div>
+}
+
+<form asp-action="Add" method="post" class="card inline-form" novalidate>
+    <div class="field">
+        <label class="label" for="Email">Địa chỉ email</label>
+        <input id="Email" name="Email" type="email" class="input" placeholder="ten@congty.vn" required />
+    </div>
+    <div class="field">
+        <label class="label" for="Name">Tên người nhận (tuỳ chọn)</label>
+        <input id="Name" name="Name" class="input" placeholder="Ví dụ: Trưởng ca" />
+    </div>
+    <div class="inline-form__btn">
+        <button type="submit" class="btn btn-primary">@Html.Icon("plus", 18)Thêm email</button>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="empty empty--compact">
+        <div class="empty__icon">@Html.Icon("mail", 32)</div>
+        <h2>Chưa có email nhận cảnh báo</h2>
+        <p>Thêm ít nhất một địa chỉ email để nhận thông báo khi camera mất kết nối.</p>
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table table--stack">
+            <thead>
+                <tr><th>Email</th><th>Tên</th><th>Trạng thái</th><th class="col-actions">Thao tác</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td data-label="Email" class="mono">@r.Email</td>
+                        <td data-label="Tên">@(string.IsNullOrWhiteSpace(r.Name) ? "—" : r.Name)</td>
+                        <td data-label="Trạng thái">
+                            @if (r.IsActive)
+                            {
+                                <span class="badge badge--up"><span class="dot"></span>Đang nhận</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--neutral"><span class="dot"></span>Tạm dừng</span>
+                            }
+                        </td>
+                        <td data-label="Thao tác" class="col-actions">
+                            <div class="row-actions">
+                                <form asp-action="Toggle" asp-route-id="@r.Id" method="post">
+                                    <button type="submit" class="btn btn-secondary btn-sm">@(r.IsActive ? "Tạm dừng" : "Bật lại")</button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@r.Id" method="post" data-confirm="Xoá email “@r.Email” khỏi danh sách nhận?">
+                                    <button type="submit" class="btn btn-danger-ghost btn-sm">@Html.Icon("trash", 16)Xoá</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="section-title">Thư đã gửi gần đây</h2>
+@if (logs.Count == 0)
+{
+    <p class="muted">Chưa gửi thư nào.</p>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table table--stack">
+            <thead><tr><th>Thời điểm</th><th>Loại</th><th>Tiêu đề</th><th>Kết quả</th></tr></thead>
+            <tbody>
+                @foreach (var l in logs)
+                {
+                    <tr>
+                        <td data-label="Thời điểm" class="nowrap">@Fmt.Time(l.SentAt)</td>
+                        <td data-label="Loại">@l.Kind</td>
+                        <td data-label="Tiêu đề">@l.Subject</td>
+                        <td data-label="Kết quả">
+                            @if (l.Success)
+                            {
+                                <span class="badge badge--up"><span class="dot"></span>Đã gửi</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--down" title="@l.Error"><span class="dot"></span>Lỗi</span>
+                                <span class="muted small">@l.Error</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

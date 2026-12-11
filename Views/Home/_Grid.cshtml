@@ -1,0 +1,150 @@
+@model DashboardVm
+@{
+    var isAdmin = User.IsInRole("Admin");
+    int Order(CameraStatus s) => s switch { CameraStatus.Down => 0, CameraStatus.Suspect => 1, CameraStatus.Unknown => 2, _ => 3 };
+}
+
+<section class="stats" aria-label="Tóm tắt">
+    <div class="stat">
+        <div class="stat__label">Tổng số camera</div>
+        <div class="stat__value">@Model.Total</div>
+    </div>
+    <div class="stat stat--up">
+        <div class="stat__label">@Html.Icon("check", 16)Đang hoạt động</div>
+        <div class="stat__value">@Model.Up</div>
+    </div>
+    <div class="stat stat--down">
+        <div class="stat__label">@Html.Icon("x", 16)Mất kết nối</div>
+        <div class="stat__value">@Model.Down</div>
+    </div>
+    <div class="stat stat--muted">
+        <div class="stat__label">@Html.Icon("help", 16)Đang kiểm tra / chưa rõ</div>
+        <div class="stat__value">@(Model.Suspect + Model.Unknown)</div>
+    </div>
+</section>
+
+@if (Model.DownList.Count > 0)
+{
+    <section class="alert-panel" aria-label="Camera đang mất kết nối">
+        <h2>@Html.Icon("alert", 20)@Model.DownList.Count camera đang mất kết nối</h2>
+        <ul class="alert-list">
+            @foreach (var d in Model.DownList)
+            {
+                <li>
+                    <div class="alert-list__main">
+                        <strong>@d.Camera.Name</strong>
+                        <span class="mono">@(d.Camera.IpAddress ?? "—")</span>
+                    </div>
+                    <div class="alert-list__sub">@d.Factory.Name › @d.Nvr.Name · mất từ @Fmt.Time(d.Camera.LastStatusChangeAt) (@Fmt.Since(d.Camera.LastStatusChangeAt))</div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.Factories.Count == 0)
+{
+    <div class="empty">
+        <div class="empty__icon">@Html.Icon("factory", 32)</div>
+        <h2>Chưa có nhà máy nào</h2>
+        @if (isAdmin)
+        {
+            <p>Bắt đầu bằng cách thêm nhà máy, sau đó thêm đầu ghi và camera cần giám sát.</p>
+            <a class="btn btn-primary" asp-controller="Factories" asp-action="Create">@Html.Icon("plus", 18)Thêm nhà máy</a>
+        }
+        else
+        {
+            <p>Quản trị viên chưa khai báo nhà máy nào. Vui lòng quay lại sau.</p>
+        }
+    </div>
+}
+
+@foreach (var f in Model.Factories)
+{
+    var all = f.Nvrs.SelectMany(n => n.Cameras).ToList();
+    var up = all.Count(c => c.Status == CameraStatus.Up);
+    var down = all.Count(c => c.Status == CameraStatus.Down);
+    <section class="factory" data-factory="@f.Id">
+        <header class="factory__head">
+            <span class="factory__icon">@Html.Icon("factory", 22)</span>
+            <div class="factory__title">
+                <h2>@f.Name</h2>
+                @if (!string.IsNullOrWhiteSpace(f.Address))
+                {
+                    <p class="muted">@f.Address</p>
+                }
+            </div>
+            <div class="factory__count">
+                @if (down > 0)
+                {
+                    <span class="badge badge--down"><span class="dot"></span>@down mất kết nối</span>
+                }
+                <span class="badge badge--@(down > 0 ? "neutral" : (all.Count > 0 && up == all.Count ? "up" : "neutral"))">@up/@all.Count hoạt động</span>
+            </div>
+        </header>
+
+        @if (f.Nvrs.Count == 0)
+        {
+            <p class="muted pad">Nhà máy này chưa có đầu ghi nào.</p>
+        }
+
+        @foreach (var n in f.Nvrs)
+        {
+            <div class="nvr-block">
+                <div class="nvr-head">
+                    <span class="nvr-head__name">@Html.Icon("server", 16)@n.Name</span>
+                    <span class="mono muted">@n.Host</span>
+                    @if (!n.MonitoringEnabled)
+                    {
+                        <span class="badge badge--neutral">Tạm dừng giám sát</span>
+                    }
+                    else if (n.Status == NvrStatus.Down)
+                    {
+                        <span class="badge badge--down"><span class="dot"></span>Đầu ghi không truy cập được</span>
+                    }
+                </div>
+                @if (n.MonitoringEnabled && n.Status == NvrStatus.Down)
+                {
+                    <p class="nvr-error">@(string.IsNullOrWhiteSpace(n.LastError) ? "Không kết nối được." : n.LastError) · trạng thái camera bên dưới là “không xác định”.</p>
+                }
+
+                @if (n.Cameras.Count == 0)
+                {
+                    <p class="muted pad">Đầu ghi này chưa có camera nào.</p>
+                }
+                else
+                {
+                    <div class="cam-grid">
+                        @foreach (var c in n.Cameras.OrderBy(c => Order(c.Status)).ThenBy(c => c.Name))
+                        {
+                            var key = Fmt.StatusKey(c.Status);
+                            <article class="cam cam--@key" data-status="@key" data-name="@c.Name.ToLowerInvariant()" data-ip="@(c.IpAddress ?? "")">
+                                <div class="cam__top">
+                                    <span class="cam__icon">@Html.Icon("camera", 20)</span>
+                                    <div class="cam__body">
+                                        <div class="cam__name" title="@c.Name">@c.Name</div>
+                                        <div class="cam__ip mono">@(c.IpAddress ?? "—")</div>
+                                    </div>
+                                </div>
+                                <div class="cam__bottom">
+                                    <span class="badge badge--@key"><span class="dot"></span>@Fmt.StatusText(c.Status)</span>
+                                    @if (c.Status == CameraStatus.Down)
+                                    {
+                                        <span class="cam__meta">từ @Fmt.Time(c.LastStatusChangeAt)</span>
+                                    }
+                                    else if (c.Status == CameraStatus.Up && c.LastCheckedAt is not null)
+                                    {
+                                        <span class="cam__meta">kiểm tra @c.LastCheckedAt.Value.ToString("HH:mm")</span>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+
+<p class="no-match" id="noMatch" hidden>Không có camera nào khớp bộ lọc.</p>
+<span id="lastCheckValue" data-value="@(Model.LastCheck?.ToString("HH:mm:ss dd/MM") ?? "")" hidden></span>

@@ -1,0 +1,48 @@
+@model LoginVm
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "_AuthLayout";
+}
+<div class="auth">
+    <section class="auth__brand" aria-hidden="true">
+        <div class="auth__brand-inner">
+            <span class="brand__logo brand__logo--lg">@Html.Icon("camera", 30)</span>
+            <h1>Giám sát trạng thái camera toàn bộ nhà máy</h1>
+            <p>Biết ngay camera nào đang hoạt động, camera nào mất kết nối, ở nhà máy nào, địa chỉ IP nào.</p>
+            <ul class="auth__points">
+                <li>@Html.Icon("check", 18)Cập nhật trạng thái tự động</li>
+                <li>@Html.Icon("check", 18)Cảnh báo qua email khi camera mất kết nối</li>
+                <li>@Html.Icon("check", 18)Lịch sử lỗi đầy đủ, dễ tra cứu</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="auth__panel">
+        <form method="post" class="auth__form" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <h2>Đăng nhập</h2>
+            <p class="muted">Dùng tài khoản do quản trị viên cấp.</p>
+
+            <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+            <div class="field">
+                <label class="label" for="Username">Tên đăng nhập</label>
+                <input asp-for="Username" class="input" autocomplete="username" autofocus />
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label class="label" for="Password">Mật khẩu</label>
+                <div class="input-group">
+                    <input asp-for="Password" class="input" autocomplete="current-password" />
+                    <button type="button" class="input-group__btn" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">@Html.Icon("eye", 18)</button>
+                </div>
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <label class="check"><input asp-for="RememberMe" type="checkbox" /><span>Ghi nhớ đăng nhập trên máy này</span></label>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Đăng nhập</button>
+        </form>
+    </section>
+</div>

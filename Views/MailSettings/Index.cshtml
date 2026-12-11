@@ -1,0 +1,143 @@
+@model MailSettingsVm
+@{
+    ViewData["Title"] = "Máy chủ email";
+}
+<div class="page-head">
+    <div>
+        <h1>Máy chủ email (SMTP)</h1>
+        <p class="muted">Máy chủ dùng để gửi thư cảnh báo khi camera mất kết nối. Lưu xong có hiệu lực ngay, không cần khởi động lại.</p>
+    </div>
+</div>
+
+@switch (Model.Source)
+{
+    case "db":
+        <div class="flash flash--success" role="status">@Html.Icon("check")<span>Đang dùng cấu hình lưu trên web@(Model.UpdatedAt is null ? "" : $" (cập nhật {Fmt.Time(Model.UpdatedAt.Value)})").</span></div>
+        break;
+    case "file":
+        <div class="flash flash--warn" role="status">@Html.Icon("alert")<span>Đang dùng cấu hình từ <code>appsettings.json</code> (chưa có mật khẩu ở đây). Nhập đủ thông tin rồi bấm <b>Lưu</b> để chuyển sang cấu hình trên web.</span></div>
+        break;
+    default:
+        <div class="flash flash--warn" role="alert">@Html.Icon("alert")<span>Chưa cấu hình tài khoản gửi thư nên hệ thống chưa gửi được thư cảnh báo. Máy chủ đã điền sẵn, bạn chỉ cần nhập tài khoản và mật khẩu email.</span></div>
+        break;
+}
+
+<div class="split">
+<div class="split__main">
+<form asp-action="Save" method="post" class="card form-card" novalidate autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="subform subform--plain">
+        <div class="subform__title">Máy chủ gửi thư (đã điền sẵn Gmail; đổi bằng các nút ở khung hướng dẫn nếu dùng hãng khác)</div>
+        <div class="field-row">
+            <div class="field">
+                <label class="label" for="Host">Máy chủ SMTP</label>
+                <input asp-for="Host" class="input mono" placeholder="smtp.gmail.com" />
+                <span asp-validation-for="Host" class="field-error"></span>
+            </div>
+            <div class="field field--narrow">
+                <label class="label" for="Port">Cổng</label>
+                <input asp-for="Port" class="input mono" type="number" min="1" max="65535" />
+                <span asp-validation-for="Port" class="field-error"></span>
+            </div>
+        </div>
+        <label class="check">
+            <input asp-for="EnableSsl" type="checkbox" />
+            <span>Mã hoá kết nối (STARTTLS, cổng 587)</span>
+        </label>
+    </div>
+
+    <div class="subform">
+        <div class="subform__title">Tài khoản email dùng để gửi thư</div>
+        <div class="field-row">
+            <div class="field">
+                <label class="label" for="Username">Tài khoản (địa chỉ email)</label>
+                <input asp-for="Username" class="input" autocomplete="off" placeholder="canh-bao@congty.vn" data-sync-from="FromAddress" />
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label class="label" for="Password">Mật khẩu</label>
+                <div class="input-group">
+                    <input asp-for="Password" class="input" type="password" autocomplete="new-password"
+                           placeholder="@(Model.HasPassword ? "Để trống để giữ mật khẩu hiện tại" : "")" />
+                    <button type="button" class="input-group__btn" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">@Html.Icon("eye", 18)</button>
+                </div>
+                @if (Model.HasPassword) { <span class="hint">Mật khẩu đã lưu (mã hoá, không hiển thị lại).</span> }
+                else { <span class="hint">Gmail/Office 365: dùng “mật khẩu ứng dụng”.</span> }
+            </div>
+        </div>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label class="label" for="FromAddress">Email người gửi</label>
+            <input asp-for="FromAddress" class="input" type="email" placeholder="tự lấy theo tài khoản" />
+            <span asp-validation-for="FromAddress" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label class="label" for="FromName">Tên hiển thị</label>
+            <input asp-for="FromName" class="input" />
+            <span asp-validation-for="FromName" class="field-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+        @if (Model.Source == "db")
+        {
+            <button type="submit" form="clearForm" class="btn btn-danger-ghost">@Html.Icon("trash", 16)Xoá cấu hình đã lưu</button>
+        }
+    </div>
+</form>
+@if (Model.Source == "db")
+{
+    <form id="clearForm" asp-action="Clear" method="post" data-confirm="Xoá cấu hình email đã lưu trên web?"></form>
+}
+
+<h2 class="section-title">Gửi thư thử</h2>
+<p class="muted">Dùng cấu hình <b>đã lưu</b>. Hãy bấm Lưu trước nếu vừa sửa.</p>
+<form asp-action="Test" method="post" class="card inline-form" novalidate>
+    <div class="field">
+        <label class="label" for="to">Gửi tới</label>
+        <input id="to" name="to" type="email" class="input" placeholder="ten@congty.vn" required />
+    </div>
+    <div class="inline-form__btn">
+        <button type="submit" class="btn btn-secondary">@Html.Icon("send", 18)Gửi thư thử</button>
+    </div>
+</form>
+</div>
+
+<aside class="split__side">
+<div class="card guide guide--side">
+    <div class="guide__title">Hướng dẫn nhanh</div>
+    <div class="guide__body">
+        <p><b>1. Chọn hãng email</b> (tự điền máy chủ, cổng, mã hoá). Mặc định đã là Gmail.</p>
+        <div class="chips" role="group" aria-label="Chọn nhà cung cấp email">
+            <button type="button" class="chip" data-preset data-host="smtp.gmail.com" data-port="587" data-ssl="1">Gmail</button>
+            <button type="button" class="chip" data-preset data-host="smtp.office365.com" data-port="587" data-ssl="1">Office 365</button>
+            <button type="button" class="chip" data-preset data-host="smtp-mail.outlook.com" data-port="587" data-ssl="1">Outlook.com</button>
+            <button type="button" class="chip" data-preset data-host="smtp.mail.yahoo.com" data-port="587" data-ssl="1">Yahoo</button>
+            <button type="button" class="chip" data-preset data-host="smtp.zoho.com" data-port="587" data-ssl="1">Zoho</button>
+            <button type="button" class="chip" data-preset data-host="" data-port="587" data-ssl="1">Khác</button>
+        </div>
+        <p class="hint">Email riêng của công ty: chọn “Khác” rồi hỏi bộ phận IT địa chỉ máy chủ SMTP.</p>
+        <p><b>2. Nhập tài khoản và mật khẩu.</b> Gmail, Office 365, Yahoo cần <b>mật khẩu ứng dụng</b> (App Password), không phải mật khẩu đăng nhập: bật xác minh 2 bước, rồi tạo mật khẩu ứng dụng trong phần bảo mật của tài khoản.</p>
+        <details class="gmail-guide" open>
+            <summary><b>Cách lấy mật khẩu ứng dụng Gmail</b></summary>
+            <ol class="guide-list">
+                <li>Mở <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">myaccount.google.com/security</a> và đăng nhập đúng Gmail dùng để gửi thư.</li>
+                <li>Mục <b>Xác minh 2 bước</b>: bấm vào và bật lên (thường xác nhận bằng số điện thoại). Chưa bật thì sẽ không tạo được mật khẩu ứng dụng.</li>
+                <li>Mở <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>. Nếu không vào được, gõ <b>“Mật khẩu ứng dụng”</b> vào ô tìm kiếm của trang tài khoản Google.</li>
+                <li>Đặt tên tuỳ ý (ví dụ <code>Camera Monitor</code>), bấm <b>Tạo</b>.</li>
+                <li>Google hiện <b>16 ký tự</b> dạng <code>abcd efgh ijkl mnop</code>. <b>Sao chép ngay</b>, đóng lại là không xem lại được.</li>
+                <li>Quay lại đây: <b>Tài khoản</b> = địa chỉ Gmail đầy đủ, <b>Mật khẩu</b> = 16 ký tự vừa sao chép (có hay không có khoảng trắng đều được). Bấm <b>Lưu cấu hình</b>.</li>
+            </ol>
+            <p class="hint">Không thấy mục “Mật khẩu ứng dụng”? Do chưa bật xác minh 2 bước, hoặc Gmail công ty/trường học bị quản trị viên tắt tính năng này (nhờ IT), hoặc tài khoản bật “Bảo vệ nâng cao”.</p>
+        </details>
+        <p><b>3. Bấm Lưu cấu hình.</b> Email người gửi tự lấy theo tài khoản nếu bạn để trống.</p>
+        <p><b>4. Gửi thư thử</b> tới email của bạn. Nhận được thư là xong.</p>
+        <p class="hint"><b>Lưu ý:</b> chỉ hỗ trợ cổng <b>587</b> (STARTTLS). Cổng 465 (SSL ngầm) chưa được hỗ trợ. Máy nội bộ không mã hoá (cổng 25): bỏ chọn “Mã hoá kết nối”. Máy này cần ra được internet hoặc tới máy chủ mail trong LAN.</p>
+    </div>
+</div>
+</aside>
+</div>

@@ -1,0 +1,108 @@
+@model DashboardVm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Bảng giám sát";
+    ViewData["Wide"] = true;
+    var options = (List<SelectListItem>)ViewBag.FactoryOptions;
+}
+<div class="page-head wall-head">
+    <div>
+        <h1>Bảng giám sát</h1>
+        <p class="muted">Toàn bộ camera trên một màn hình, chia theo nhà máy · tự cập nhật 15 giây · <span id="wallStamp">vừa tải</span></p>
+    </div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-secondary" id="wallFs">@Html.Icon("dashboard", 18)Toàn màn hình</button>
+    </div>
+</div>
+
+<div class="toolbar wall-toolbar">
+    <label class="search">
+        @Html.Icon("search", 18)
+        <input id="wallSearch" type="search" placeholder="Tìm tên camera hoặc IP…" aria-label="Tìm camera" autocomplete="off" />
+    </label>
+    <select id="wallFactory" class="select" aria-label="Lọc theo nhà máy">
+        <option value="">Tất cả nhà máy</option>
+        @foreach (var o in options)
+        {
+            <option value="@o.Value">@o.Text</option>
+        }
+    </select>
+    <label class="check wall-check"><input type="checkbox" id="wallOnlyBad" /><span>Chỉ hiện camera có vấn đề</span></label>
+    <div class="chips" id="wallDensity" role="group" aria-label="Mật độ hiển thị">
+        <button type="button" class="chip" data-d="normal">Chi tiết</button>
+        <button type="button" class="chip" data-d="compact">Gọn</button>
+        <button type="button" class="chip" data-d="dots">Chấm</button>
+    </div>
+</div>
+
+<div id="wallBody" class="wallbody" data-density="normal" data-grid-url="@Url.Action("Grid", "Wall")" aria-live="polite">
+    <partial name="_WallGrid" model="Model" />
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  var body = document.getElementById('wallBody'), stamp = document.getElementById('wallStamp');
+  var search = document.getElementById('wallSearch'), fac = document.getElementById('wallFactory'),
+      only = document.getElementById('wallOnlyBad'), dens = document.getElementById('wallDensity');
+  var KEY = 'wallDensity';
+
+  function setDensity(d) {
+    body.dataset.density = d;
+    [].forEach.call(dens.querySelectorAll('.chip'), function (c) { c.classList.toggle('is-active', c.dataset.d === d); });
+    try { localStorage.setItem(KEY, d); } catch (e) {}
+  }
+  var saved = 'normal'; try { saved = localStorage.getItem(KEY) || 'normal'; } catch (e) {}
+  setDensity(saved);
+  dens.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) setDensity(b.dataset.d); });
+
+  function apply() {
+    var q = search.value.trim().toLowerCase(), f = fac.value, bad = only.checked, shown = 0;
+    [].forEach.call(body.querySelectorAll('.wfac'), function (sec) {
+      var okF = !f || sec.dataset.factory === f, n = 0;
+      [].forEach.call(sec.querySelectorAll('.wcam'), function (c) {
+        var okS = !bad || c.dataset.status !== 'up';
+        var okT = !q || (c.dataset.name || '').indexOf(q) >= 0 || (c.dataset.ip || '').toLowerCase().indexOf(q) >= 0;
+        var show = okF && okS && okT; c.hidden = !show; if (show) n++;
+      });
+      var filtering = bad || q;
+      sec.hidden = !okF || (filtering && n === 0);
+      shown += n;
+    });
+    var nm = document.getElementById('wallNoMatch');
+    if (nm) nm.hidden = !(shown === 0 && body.querySelector('.wcam'));
+  }
+  search.addEventListener('input', apply); fac.addEventListener('change', apply); only.addEventListener('change', apply);
+
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      var r = await fetch(body.dataset.gridUrl, { credentials: 'same-origin', cache: 'no-store' });
+      if (r.redirected || r.status === 401 || r.status === 403) { location.reload(); return; }
+      if (!r.ok) throw new Error(r.status);
+      body.innerHTML = await r.text(); apply();
+      stamp.textContent = 'cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+    } catch (_) { stamp.textContent = 'mất kết nối tới máy chủ, đang thử lại…'; }
+  }
+  stamp.textContent = 'cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
+  setInterval(refresh, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+
+  var fs = document.getElementById('wallFs');
+  function setFs(on) {
+    document.body.classList.toggle('wall-fs', on);
+    fs.lastChild.textContent = on ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  }
+  fs.addEventListener('click', function () {
+    var on = !document.body.classList.contains('wall-fs');
+    setFs(on);
+    try {
+      if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+      if (!on && document.fullscreenElement) document.exitFullscreen();
+    } catch (e) {}
+  });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) setFs(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('wall-fs')) setFs(false); });
+})();
+</script>
+}

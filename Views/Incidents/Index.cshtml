@@ -1,0 +1,121 @@
+@model IncidentsVm
+@{
+    ViewData["Title"] = "Lịch sử lỗi";
+}
+<div class="page-head">
+    <div>
+        <h1>Lịch sử lỗi mất kết nối</h1>
+        <p class="muted">@Model.Total sự cố phù hợp bộ lọc</p>
+    </div>
+</div>
+
+<form method="get" class="card filters">
+    <div class="field">
+        <label class="label" for="q">Tìm kiếm</label>
+        <input id="q" name="q" value="@Model.Q" class="input" placeholder="Tên camera, IP, đầu ghi…" />
+    </div>
+    <div class="field">
+        <label class="label" for="factoryId">Nhà máy</label>
+        <select id="factoryId" name="factoryId" class="select">
+            <option value="">Tất cả</option>
+            @foreach (var o in Model.Factories)
+            {
+                <option value="@o.Value" selected="@(o.Value == Model.FactoryId?.ToString())">@o.Text</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label class="label" for="state">Trạng thái</label>
+        <select id="state" name="state" class="select">
+            <option value="">Tất cả</option>
+            <option value="open" selected="@(Model.State == "open")">Đang mất kết nối</option>
+            <option value="closed" selected="@(Model.State == "closed")">Đã có tín hiệu lại</option>
+        </select>
+    </div>
+    <div class="field">
+        <label class="label" for="from">Từ ngày</label>
+        <input id="from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="input" />
+    </div>
+    <div class="field">
+        <label class="label" for="to">Đến ngày</label>
+        <input id="to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="input" />
+    </div>
+    <div class="filters__actions">
+        <button type="submit" class="btn btn-primary">@Html.Icon("search", 18)Lọc</button>
+        <a class="btn btn-secondary" asp-action="Index">Xoá lọc</a>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty">
+        <div class="empty__icon empty__icon--ok">@Html.Icon("check", 32)</div>
+        <h2>Không có sự cố nào</h2>
+        <p>Chưa ghi nhận lỗi mất kết nối nào khớp với bộ lọc hiện tại.</p>
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table table--stack">
+            <thead>
+                <tr>
+                    <th>Nhà máy</th>
+                    <th>Đầu ghi</th>
+                    <th>Camera</th>
+                    <th>Địa chỉ IP</th>
+                    <th>Mất từ</th>
+                    <th>Có lại lúc</th>
+                    <th>Thời gian mất</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    var dur = (i.ResolvedAt ?? DateTime.Now) - i.StartedAt;
+                    <tr>
+                        <td data-label="Nhà máy">@i.Camera.Nvr.Factory.Name</td>
+                        <td data-label="Đầu ghi">@i.Camera.Nvr.Name</td>
+                        <td data-label="Camera"><strong>@i.Camera.Name</strong></td>
+                        <td data-label="Địa chỉ IP" class="mono">@(i.Camera.IpAddress ?? "—")</td>
+                        <td data-label="Mất từ" class="nowrap">@Fmt.Time(i.StartedAt)</td>
+                        <td data-label="Có lại lúc" class="nowrap">@Fmt.Time(i.ResolvedAt)</td>
+                        <td data-label="Thời gian mất" class="nowrap">@Fmt.Duration(dur)</td>
+                        <td data-label="Trạng thái">
+                            @if (i.ResolvedAt is null)
+                            {
+                                <span class="badge badge--down"><span class="dot"></span>Đang mất</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--up"><span class="dot"></span>Đã khôi phục</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="pager" aria-label="Phân trang">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-secondary" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?> {
+                    ["factoryId"] = Model.FactoryId?.ToString(), ["state"] = Model.State, ["q"] = Model.Q,
+                    ["from"] = Model.From?.ToString("yyyy-MM-dd"), ["to"] = Model.To?.ToString("yyyy-MM-dd"),
+                    ["page"] = (Model.Page - 1).ToString() })">‹ Trước</a>
+            }
+            <span class="pager__info">Trang @Model.Page / @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="btn btn-secondary" asp-action="Index" asp-all-route-data="@(new Dictionary<string, string?> {
+                    ["factoryId"] = Model.FactoryId?.ToString(), ["state"] = Model.State, ["q"] = Model.Q,
+                    ["from"] = Model.From?.ToString("yyyy-MM-dd"), ["to"] = Model.To?.ToString("yyyy-MM-dd"),
+                    ["page"] = (Model.Page + 1).ToString() })">Sau ›</a>
+            }
+        </nav>
+    }
+}

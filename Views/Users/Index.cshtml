@@ -1,0 +1,71 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "Tài khoản";
+    var currentId = (int)ViewBag.CurrentId;
+}
+<div class="page-head">
+    <div>
+        <h1>Tài khoản người dùng</h1>
+        <p class="muted">Quản trị viên được quản lý toàn bộ. Người xem chỉ xem trạng thái camera và lịch sử lỗi.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Create">@Html.Icon("plus", 18)Thêm tài khoản</a>
+    </div>
+</div>
+
+<div class="card table-card">
+    <table class="table table--stack">
+        <thead>
+            <tr>
+                <th>Tài khoản</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Đăng nhập gần nhất</th>
+                <th class="col-actions">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td data-label="Tài khoản">
+                        <div class="cell-main">
+                            <strong>@u.FullName</strong>
+                            <span class="muted mono">@u.Username@(u.Id == currentId ? " · (bạn)" : "")</span>
+                        </div>
+                    </td>
+                    <td data-label="Vai trò">
+                        <span class="badge @(u.Role == UserRole.Admin ? "badge--primary" : "badge--neutral")">@Fmt.RoleText(u.Role)</span>
+                    </td>
+                    <td data-label="Trạng thái">
+                        @if (u.IsActive)
+                        {
+                            <span class="badge badge--up"><span class="dot"></span>Hoạt động</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge--neutral"><span class="dot"></span>Đã khoá</span>
+                        }
+                        @if (u.MustChangePassword)
+                        {
+                            <span class="badge badge--warn">Chờ đổi mật khẩu</span>
+                        }
+                    </td>
+                    <td data-label="Đăng nhập gần nhất" class="nowrap">@(u.LastLoginAt is null ? "Chưa đăng nhập" : Fmt.Time(u.LastLoginAt))</td>
+                    <td data-label="Thao tác" class="col-actions">
+                        <div class="row-actions">
+                            <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@u.Id">@Html.Icon("pencil", 16)Sửa</a>
+                            @if (u.Id != currentId)
+                            {
+                                <form asp-action="Delete" asp-route-id="@u.Id" method="post"
+                                      data-confirm="Xoá tài khoản “@u.Username”? Không thể hoàn tác.">
+                                    <button type="submit" class="btn btn-danger-ghost btn-sm">@Html.Icon("trash", 16)Xoá</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

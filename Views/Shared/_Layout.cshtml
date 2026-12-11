@@ -1,0 +1,88 @@
+@{
+    var ctrl = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLowerInvariant();
+    string Active(params string[] names) => names.Contains(ctrl) ? "is-active" : "";
+    var isAdmin = User.IsInRole("Admin");
+    var fullName = User.FindFirst("full_name")?.Value ?? User.Identity?.Name ?? "";
+    var initial = string.IsNullOrWhiteSpace(fullName) ? "?" : fullName.Trim()[0].ToString().ToUpperInvariant();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>@ViewData["Title"] · Camera Monitor</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+
+<div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand__logo">@Html.Icon("camera", 22)</span>
+            <span class="brand__text">Camera Monitor<small>Giám sát nhà máy</small></span>
+        </a>
+
+        <nav class="nav">
+            <div class="nav__label">Giám sát</div>
+            <a class="nav__item @Active("home")" asp-controller="Home" asp-action="Index">@Html.Icon("dashboard")<span>Tổng quan</span></a>
+            <a class="nav__item @Active("wall")" asp-controller="Wall" asp-action="Index">@Html.Icon("dashboard")<span>Bảng giám sát</span></a>
+            <a class="nav__item @Active("incidents")" asp-controller="Incidents" asp-action="Index">@Html.Icon("history")<span>Lịch sử lỗi</span></a>
+
+            @if (isAdmin)
+            {
+                <div class="nav__label">Quản trị</div>
+                <a class="nav__item @Active("factories")" asp-controller="Factories" asp-action="Index">@Html.Icon("factory")<span>Nhà máy</span></a>
+                <a class="nav__item @Active("nvrs", "cameras")" asp-controller="Nvrs" asp-action="Index">@Html.Icon("server")<span>Đầu ghi &amp; camera</span></a>
+                <a class="nav__item @Active("users")" asp-controller="Users" asp-action="Index">@Html.Icon("users")<span>Tài khoản</span></a>
+                <a class="nav__item @Active("recipients")" asp-controller="Recipients" asp-action="Index">@Html.Icon("mail")<span>Email nhận cảnh báo</span></a>
+                <a class="nav__item @Active("syncsettings")" asp-controller="SyncSettings" asp-action="Index">@Html.Icon("refresh")<span>Chu kỳ đồng bộ</span></a>
+                <a class="nav__item @Active("alertsettings")" asp-controller="AlertSettings" asp-action="Index">@Html.Icon("shield")<span>Quy tắc gửi thư</span></a>
+                <a class="nav__item @Active("mailtemplate")" asp-controller="MailTemplate" asp-action="Index">@Html.Icon("send")<span>Nội dung thư</span></a>
+                <a class="nav__item @Active("mailsettings")" asp-controller="MailSettings" asp-action="Index">@Html.Icon("plug")<span>Máy chủ email</span></a>
+            }
+        </nav>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="main-col">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Mở menu" aria-controls="sidebar" aria-expanded="false">@Html.Icon("menu")</button>
+            <div class="topbar__title">@ViewData["Title"]</div>
+            <div class="user-menu">
+                <button class="user-btn" id="userBtn" type="button" aria-haspopup="true" aria-expanded="false">
+                    <span class="avatar" aria-hidden="true">@initial</span>
+                    <span class="user-btn__text"><strong>@fullName</strong><small>@(isAdmin ? "Quản trị viên" : "Người xem")</small></span>
+                </button>
+                <div class="user-pop" id="userPop" hidden>
+                    <a class="user-pop__item" asp-controller="Account" asp-action="ChangePassword">@Html.Icon("key", 18)Đổi mật khẩu</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="user-pop__item">@Html.Icon("logout", 18)Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <main id="main" class="content@(ViewData["Wide"] is true ? " content--wide" : "")">
+            <partial name="_Flash" />
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+<dialog id="confirmDialog" class="dialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+        <h2 id="confirmTitle">Xác nhận</h2>
+        <p id="confirmMessage"></p>
+        <div class="dialog__actions">
+            <button value="cancel" class="btn btn-secondary">Huỷ</button>
+            <button value="ok" class="btn btn-danger" id="confirmOk">Đồng ý</button>
+        </div>
+    </form>
+</dialog>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

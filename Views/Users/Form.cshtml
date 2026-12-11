@@ -1,0 +1,64 @@
+@model UserFormVm
+@{
+    var isEdit = Model.Id != 0;
+    var isSelf = ViewBag.IsSelf == true;
+    ViewData["Title"] = isEdit ? "Sửa tài khoản" : "Thêm tài khoản";
+}
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="muted">@(isEdit ? "Mật khẩu được lưu dạng mã hoá một chiều nên không thể xem lại. Nếu người dùng quên, hãy đặt mật khẩu mới ở đây." : "Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.")</p>
+    </div>
+</div>
+
+<form method="post" class="card form-card" novalidate>
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+    <div class="field">
+        <label class="label" for="Username">Tên đăng nhập</label>
+        <input asp-for="Username" class="input" autocomplete="off" readonly="@isEdit" />
+        <span asp-validation-for="Username" class="field-error"></span>
+        @if (isEdit) { <span class="hint">Không thể đổi tên đăng nhập.</span> }
+    </div>
+
+    <div class="field">
+        <label class="label" for="FullName">Họ và tên</label>
+        <input asp-for="FullName" class="input" autocomplete="off" />
+        <span asp-validation-for="FullName" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label class="label" for="Role">Vai trò</label>
+        <select asp-for="Role" class="select" disabled="@isSelf">
+            <option value="User">Người xem — chỉ xem trạng thái camera và lịch sử lỗi</option>
+            <option value="Admin">Quản trị viên — toàn quyền quản trị</option>
+        </select>
+        @if (isSelf)
+        {
+            <input type="hidden" asp-for="Role" />
+            <span class="hint">Bạn không thể tự hạ quyền của chính mình.</span>
+        }
+    </div>
+
+    <div class="field">
+        <label class="label" for="Password">@(isEdit ? "Đặt lại mật khẩu (để trống nếu không đổi)" : "Mật khẩu")</label>
+        <div class="input-group">
+            <input asp-for="Password" class="input" autocomplete="new-password" />
+            <button type="button" class="input-group__btn" data-toggle-password="Password" aria-label="Hiện hoặc ẩn mật khẩu">@Html.Icon("eye", 18)</button>
+            <button type="button" class="input-group__btn" data-generate-password="Password" title="Tạo mật khẩu ngẫu nhiên" aria-label="Tạo mật khẩu ngẫu nhiên">@Html.Icon("dice", 18)</button>
+        </div>
+        <span asp-validation-for="Password" class="field-error"></span>
+        <span class="hint">Tối thiểu 8 ký tự. Bấm biểu tượng xúc xắc để tạo mật khẩu ngẫu nhiên rồi gửi cho người dùng.</span>
+    </div>
+
+    <label class="check">
+        <input asp-for="IsActive" type="checkbox" disabled="@isSelf" />
+        <span>Cho phép đăng nhập</span>
+    </label>
+    @if (isSelf) { <input type="hidden" name="IsActive" value="true" /> }
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Lưu thay đổi" : "Tạo tài khoản")</button>
+        <a class="btn btn-secondary" asp-action="Index">Huỷ</a>
+    </div>
+</form>
